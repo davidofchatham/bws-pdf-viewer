@@ -1,3 +1,6 @@
+# LF in the repo for all text; lets WSL git (no core.autocrlf) see CRLF checkouts as clean.
+* text=auto
+
 # PDFs are binary — never apply CRLF conversion (byte offsets / xref tables break).
 *.pdf binary
 *.png binary
