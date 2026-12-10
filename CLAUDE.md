@@ -16,6 +16,8 @@ This file is **how-to + onboarding only**. The durable facts live elsewhere, eac
 | Vocabulary (terms, and the names that lost) | [GLOSSARY.md](GLOSSARY.md) | CLAUDE.md, docs/architecture.md |
 | Where each kind of decision lives, the ADR bar, the retired `ADR-*` redirect map | [docs/adr/README.md](docs/adr/README.md) | CLAUDE.md, docs/agents/domain.md |
 | Public usage: install, shortcode examples, filter-hook cookbook, requirements | [README.md](README.md) | CLAUDE.md |
+| What changed in each release, and what is unreleased | [CHANGELOG.md](CHANGELOG.md) | readme.txt |
+| How to cut a release: version locations, checks, tag, rebuild | [docs/releasing.md](docs/releasing.md) | CLAUDE.md, README.md |
 | Non-bug work index (enhancements, open questions, wayfinder efforts) | [docs/future-work.md](docs/future-work.md) | GitHub Issues |
 | The tracker split (GitHub vs `.scratch/` vs `future-work.md`), id forms, publication | [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) | other docs (CLAUDE.md keeps only the spec-lifecycle pointer) |
 
@@ -115,6 +117,8 @@ See `test/book-imgs.js` for an image-based example.
 
 - **Reuse first.** No own control where the library or PDF.js already provides it (V9). Update upstream dependencies to latest before building on them.
 - **Shortcode atts are revisable pre-1.0.** The rule and the sweep-and-changelog steps are V8.
+- **`[Unreleased]` is the difference from the last release, not a work log.** In `CHANGELOG.md`, a change a user would notice has an entry. A fix to unreleased work edits that entry or adds nothing, and work added and then removed leaves nothing. Tests, tooling, and developer docs add nothing.
+- **New code says `@since Unreleased`.** The release commit replaces it with the version ([docs/releasing.md](docs/releasing.md)). Do not backfill tags on existing code.
 
 ## Doc discipline
 
