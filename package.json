@@ -26,6 +26,7 @@
     "webpack-dev-server": "^5.2.2"
   },
   "dependencies": {
-    "@tpp/htm-x": "^5.8.0"
+    "@tpp/htm-x": "^5.8.0",
+    "events": "^3.3.0"
   }
 }

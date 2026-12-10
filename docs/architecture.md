@@ -94,7 +94,9 @@ by short name (`I.native`, `I.wp`, …).
 - **V13. Native lazy-load + memory cap.** IntersectionObserver ~200px buffer renders on approach;
   keep ~5-7 pages, tear down distant; no unbounded growth on 100+ page docs. Cites I.native.
 - **V14. Single concurrent render per page.** in-flight guard: no duplicate concurrent render of
-  same page; loading flag set before await, cleared after (see B4,B5). Cites I.native.
+  same page; loading flag set before await, cleared after (see B4,B5). The flipbook page loader
+  (`loadPDF().getPage`) holds the same rule: a request for a page already rendering waits on that
+  render, and a failed render clears the wait so a later request retries. Cites I.native,I.wp.
 - **V15. No full PDF.js viewer / iframe.** components only. Cites I.native.
   _Rejected:_ embedding PDF.js's prebuilt `viewer.html` (directly or in an iframe). It drags in the
   whole chrome, styling and update surface, fights our own toolbar, theming and container-responsive
@@ -138,10 +140,14 @@ by short name (`I.native`, `I.wp`, …).
   / legacy empty-string rows read grey until re-saved), any other value used as-is (see B15). Fullscreen
   bg is exempt — the `:fullscreen` CSS forces `#353535` regardless (V22). Cites I.php,I.admin,I.index,I.flip.
 - **V24. Canvas dimensions derive from container + page aspect; empty means fill.**
-  `calculateDimensions` (I.wp): width of `''`/`'auto'`/`'100%'`/any non-numeric → `container.offsetWidth`
-  (fill), NOT `parseInt('')===NaN` → the library's 800px fallback (B16). Height of `''`/`'auto'`/non-
-  numeric → derived from page-1 aspect so the canvas exactly wraps the content — `height = width ×
-  (pageH / (pageW × pagesAcross))` — giving edge-to-edge, no letterbox, centered; NOT a fixed 600
+  `calculateDimensions` (I.wp): width is ALWAYS `container.offsetWidth`, because the shortcode puts
+  the author width on the container inline in any CSS unit; NOT `parseInt(config.width)`, which
+  reads `80%` as 80px and `''` as NaN → the library's 800px fallback (B16). An explicit height is
+  resolved by the browser itself, through a hidden probe laid out beside the container (a `%` of an
+  auto-height parent does not resolve). The shortcode passes only a plain CSS length for width and
+  height, since width lands in an inline style; anything else falls back to the default. Height of
+  `''`/`'auto'`/unresolvable → derived from page-1 aspect so the canvas exactly wraps the content —
+  `height = width × (pageH / (pageW × pagesAcross))` — giving edge-to-edge, no letterbox, centered; NOT a fixed 600
   that caps the spread width on wide containers. CRITICAL (B17): `pagesAcross` keys off
   `bookObj.numPages()===1` (genuine single-page book → 1), NOT the `single`/`double` `layout` string.
   The flipbook LIBRARY always renders a 2-page spread — it has no one-page-at-a-time mode; the layout
@@ -284,6 +290,11 @@ by short name (`I.native`, `I.wp`, …).
   the asset origin. Cites I.php.
   _Rejected:_ hardcoding any domain. The failure it prevents is a cross-origin `SecurityError`
   loading `pdf.worker.js` when content was rewritten to another origin and assets were not.
+
+- **V36. `initViewers()` starts each container once.** It is public (`BwsPdfViewerWP.initViewers`)
+  so a host can re-run it after an AJAX load; a container already started is skipped, tracked by
+  element (not a DOM attribute, which a cloned container would carry). A container whose start
+  failed is not retried. Cites I.wp.
 
 - **V20. [deferred] Site-wide mode disable not built.** `disabled_modes` default exists in
   `bws-pdf-viewer.php` but no admin UI renders/sanitizes it; `view_mode` is single-select (pick

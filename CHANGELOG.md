@@ -1,6 +1,13 @@
 # Changelog
 
 ## [Unreleased]
+* FIX: The width and height attributes now honor CSS units. `width="80%"` used to draw an 80-pixel flipbook and `height="50vh"` a 50-pixel one. A value that is not a plain CSS length (number, px, %, em, rem, vw, or vh) now falls back to the default instead of reaching the page's style.
+* FIX: `margin="0"` now gives an edge-to-edge flipbook. A zero margin was silently treated as 1%.
+* FIX: With two continuous (document) viewers on one page, going to a page in one viewer no longer scrolls the other.
+* FIX: The first flip to a new spread renders each page once. It used to start a fresh render of the same pages on every animation frame.
+* FIX: Calling `BwsPdfViewerWP.initViewers()` again (for example after content loads by AJAX) no longer starts a second copy of viewers that are already running.
+* FIX: All toolbar labels, the screen-reader page announcement, the loading text, and the error messages now go through WordPress translation. Download, first page, last page, and the "Jump to" field were English-only.
+* CHANGE: Activating the plugin no longer saves the default settings. Blank admin fields show the default as a placeholder and keep following it if a later release changes it.
 
 ## [0.5.2] - 2026-10-30
 * FIX: The Print button now prints the PDF itself. It used to open the browser's

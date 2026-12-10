@@ -60,7 +60,7 @@ A library dropped in by hand, such as Plugin Update Checker, goes in `libs/<lib>
 
 ### A data migration gates on the data, never on the version
 
-The plugin's only upgrade path is the activation hook in `bws-pdf-viewer.php`, which merges new default keys into `bws_pdf_viewer_options`. WordPress does not run activation hooks on a plugin update, and the plugin stores no version, so code that moves or renames a saved key must run on a normal load and gate on finding the old shape. Reason about an install upgrading from a released version.
+The plugin has no upgrade path: it has no activation hook, because `shortcode_handler()` merges new default keys at render time (V25), WordPress would not run one on a plugin update anyway, and the plugin stores no version, so code that moves or renames a saved key must run on a normal load and gate on finding the old shape. Reason about an install upgrading from a released version.
 
 ## Judgment checks owned elsewhere
 

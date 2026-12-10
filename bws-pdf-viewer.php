@@ -190,7 +190,6 @@ class BWS_PDF_Viewer {
         // pluginUrl is already rewritten by the filter above so JS receives the correct base.
         wp_localize_script('bws-pdf-viewer-wp', 'bwsPdfViewerData', array(
             'pluginUrl' => $plugin_url,
-            'ajaxUrl'   => admin_url('admin-ajax.php'),
             // Toolbar strings, run through WordPress translation. Keys mirror the
             // getStrings() reads in includes/bws-pdf-viewer.js; JS keeps English
             // fallbacks so a stale/absent payload still renders.
@@ -208,6 +207,21 @@ class BWS_PDF_Viewer {
                 'exitFullscreenLabel' => __('Exit fullscreen', 'bws-pdf-viewer'),
                 'print'               => __('Print', 'bws-pdf-viewer'),
                 'printLabel'          => __('Print PDF', 'bws-pdf-viewer'),
+                'download'            => __('Download', 'bws-pdf-viewer'),
+                'downloadLabel'       => __('Download PDF', 'bws-pdf-viewer'),
+                'firstLabel'          => __('First page', 'bws-pdf-viewer'),
+                'lastLabel'           => __('Last page', 'bws-pdf-viewer'),
+                'jumpToLabel'         => __('Jump to page', 'bws-pdf-viewer'),
+                'jumpToPlaceholder'   => __('Jump to…', 'bws-pdf-viewer'),
+                /* translators: 1: current page number, 2: total pages */
+                'pageOfTotal'         => __('Page %1$s of %2$s', 'bws-pdf-viewer'),
+                /* translators: 1: total pages */
+                'viewerLabel'         => __('PDF viewer, %1$s pages', 'bws-pdf-viewer'),
+                'loading'             => __('Loading PDF…', 'bws-pdf-viewer'),
+                'openDirectly'        => __('Open PDF directly', 'bws-pdf-viewer'),
+                'configError'         => __('Error reading viewer configuration:', 'bws-pdf-viewer'),
+                'loadError'           => __('Error loading PDF:', 'bws-pdf-viewer'),
+                'viewerError'         => __('Error initializing viewer:', 'bws-pdf-viewer'),
             ),
         ));
     }
@@ -228,7 +242,7 @@ class BWS_PDF_Viewer {
      */
     public function shortcode_handler($atts, $content = null) {
         // Get PDF URL from wrapped content
-        $pdf_url = trim($content);
+        $pdf_url = trim((string) $content);
 
         // Return error markup immediately if no URL provided (no assets enqueued)
         if (empty($pdf_url)) {
@@ -264,6 +278,11 @@ class BWS_PDF_Viewer {
             'show_download'    => isset($defaults['default_show_download']) ? $defaults['default_show_download'] : true,
             'force_native'     => null, // 'true', 'false', or null for auto-detect
         ), $atts, 'bws_pdf');
+
+        // Width lands in an inline style attribute and both reach JS sizing, so only
+        // a plain CSS length passes; anything else falls back to the plugin default.
+        $atts['width']  = $this->sanitize_css_length($atts['width'], $this->default_options['width']);
+        $atts['height'] = $this->sanitize_css_length($atts['height'], $this->default_options['height']);
 
         // Enqueue assets (PDF.js library includes worker via webpack.mjs zero-config)
         wp_enqueue_script('bws-pdfjs-lib');
@@ -332,10 +351,27 @@ class BWS_PDF_Viewer {
     }
 
     /**
-     * Get default options
+     * Accept a plain CSS length ('auto', '800', '800px', '60%', '40em', '50vh'),
+     * or empty; return $default for anything else.
+     *
+     * Shortcode output bypasses the post content filter, so without this a
+     * contributor could put arbitrary CSS into the container's inline style.
+     * A bare number gets 'px', which CSS needs and JS sizing reads.
+     *
+     * @since Unreleased
+     * @param mixed  $value   Raw att or saved option value.
+     * @param string $default Plugin default for the key.
+     * @return string
      */
-    public function get_default_options() {
-        return $this->default_options;
+    private function sanitize_css_length($value, $default) {
+        $value = trim((string) $value);
+        if ($value === '' || strtolower($value) === 'auto') {
+            return $value;
+        }
+        if (!preg_match('/^\d+(\.\d+)?(px|%|em|rem|vw|vh)?$/i', $value)) {
+            return $default;
+        }
+        return is_numeric($value) ? $value . 'px' : $value;
     }
 }
 
@@ -372,29 +408,6 @@ function bws_pdf_viewer_setup_update_checker() {
     $update_checker->getVcsApi()->enableReleaseAssets('/bws-pdf-viewer-[\d.]+\.zip/', \YahnisElsts\PluginUpdateChecker\v5p7\Vcs\Api::REQUIRE_RELEASE_ASSETS);
 }
 
-// Start the plugin
+// Start the plugin. No activation hook: shortcode_handler() merges the defaults
+// at render time, and saving them on activation would freeze them (V25).
 add_action('plugins_loaded', 'bws_pdf_viewer_init');
-
-/**
- * Activation hook
- */
-register_activation_hook(__FILE__, function() {
-    $existing_options = get_option('bws_pdf_viewer_options', array());
-    $default_options  = BWS_PDF_Viewer::get_instance()->get_default_options();
-
-    if (empty($existing_options)) {
-        // Fresh install — use all defaults
-        add_option('bws_pdf_viewer_options', $default_options);
-    } else {
-        // Upgrade — preserve existing settings, add new keys
-        $merged_options = array_merge($default_options, $existing_options);
-        update_option('bws_pdf_viewer_options', $merged_options);
-    }
-});
-
-/**
- * Deactivation hook
- */
-register_deactivation_hook(__FILE__, function() {
-    // Options are preserved on deactivation
-});

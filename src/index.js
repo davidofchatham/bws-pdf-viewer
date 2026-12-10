@@ -69,7 +69,7 @@ export function init(book, id, opts, cb) {
       shouldAnimate: opts.shouldAnimate !== false, // Default to true
     };
 
-    const margin = opts.margin || 1;
+    const margin = opts.margin ?? 1; // 0 is a valid margin
     if(opts.marginTop || opts.marginTop === 0) ctx.sz.marginTop = opts.marginTop;
     else ctx.sz.marginTop = margin;
     if(opts.marginLeft || opts.marginLeft === 0) ctx.sz.marginLeft = opts.marginLeft;
@@ -80,7 +80,6 @@ export function init(book, id, opts, cb) {
 
 
   function ret_1(err, viewer) {
-    if(opts.popup) history.pushState({}, "", "#");
     if(viewer) viewer.version = pkg.version;
     return cb(err, viewer);
   }

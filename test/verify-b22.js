@@ -52,6 +52,10 @@ async function main() {
         leftSample: colorAt(Math.floor(W * 0.25)),
         rightSample: colorAt(Math.floor(W * 0.75)),
         centerSample: colorAt(Math.floor(W * 0.5)),
+        // A lone centered page spans exactly 25%..75% at margin 0, so test its
+        // clear edges inside the outer quarters, not on the boundary.
+        outerLeftSample: colorAt(Math.floor(W * 0.2)),
+        outerRightSample: colorAt(Math.floor(W * 0.8)),
       };
     }
     const grabCtl = (id) => {
@@ -105,9 +109,9 @@ async function main() {
   // Cover spread 0 = page 1 alone, CENTERED at half width: content in the middle,
   // transparent at the far left and far right thirds (no second page beside it).
   const tRed = three.centerSample[3] > 10 && three.centerSample[0] > three.centerSample[2];
-  const tEdgesClear = three.leftSample[3] <= 10 && three.rightSample[3] <= 10;
+  const tEdgesClear = three.outerLeftSample[3] <= 10 && three.outerRightSample[3] <= 10;
   if (tRed && tEdgesClear) pass(`3-page cover is page 1 ALONE, centered (center=${three.centerSample}, edges transparent)`);
-  else fail(`3-page cover not lone-centered: center=${three.centerSample} L=${three.leftSample} R=${three.rightSample}`);
+  else fail(`3-page cover not lone-centered: center=${three.centerSample} L=${three.outerLeftSample} R=${three.outerRightSample}`);
 
   // ---- 3-page nav actually advances to spread 1 = [p2|p3] ----
   await page.click('#bws-pdf-three .bws-pdf-next');

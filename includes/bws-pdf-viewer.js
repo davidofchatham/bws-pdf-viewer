@@ -8,6 +8,7 @@
 
     // Track all active viewers — key: containerId, value: viewerData object
     const activeViewers = new Map();
+    const startedContainers = new WeakSet();
     let currentFocusedViewer = null;
 
     // -------------------------------------------------------------------------
@@ -43,7 +44,23 @@
             downloadLabel:      i18n.downloadLabel        || 'Download PDF',
             firstLabel:         i18n.firstLabel           || 'First page',
             lastLabel:          i18n.lastLabel            || 'Last page',
+            pageOfTotal:        i18n.pageOfTotal          || 'Page %1$s of %2$s',
+            viewerLabel:        i18n.viewerLabel          || 'PDF viewer, %1$s pages',
+            loading:            i18n.loading              || 'Loading PDF…',
+            openDirectly:       i18n.openDirectly         || 'Open PDF directly',
+            configError:        i18n.configError          || 'Error reading viewer configuration:',
+            loadError:          i18n.loadError            || 'Error loading PDF:',
+            viewerError:        i18n.viewerError          || 'Error initializing viewer:',
         };
+    }
+
+    /**
+     * Fill the numbered placeholders (%1$s, %2$s) of a translated string.
+     * @since Unreleased
+     */
+    function fillPlaceholders(str) {
+        const args = arguments;
+        return str.replace(/%(\d)\$s/g, function(m, i) { return args[i]; });
     }
 
     // -------------------------------------------------------------------------
@@ -200,11 +217,16 @@
     function initViewers() {
         const containers = document.querySelectorAll('.bws-pdf-viewer-container');
         containers.forEach(function(container) {
+            // Public API callers re-run this after AJAX loads; never start a second
+            // copy of a viewer that is already running (V36). Tracked by element, not
+            // a DOM attribute, so a cloned container still starts.
+            if (startedContainers.has(container)) return;
+            startedContainers.add(container);
             try {
                 const config = JSON.parse(container.dataset.config);
                 initViewer(container, config);
             } catch (e) {
-                showPdfError(container, 'Error reading viewer configuration: ' + e.message, '');
+                showPdfError(container, getStrings().configError + ' ' + e.message, '');
             }
         });
     }
@@ -237,7 +259,7 @@
         if (pdfUrl) {
             const link = document.createElement('a');
             link.href = pdfUrl;
-            link.textContent = 'Open PDF directly';
+            link.textContent = getStrings().openDirectly;
             link.target = '_blank';
             link.rel = 'noopener noreferrer';
             const linkPara = document.createElement('p');
@@ -291,7 +313,7 @@
         // Load the PDF document, then set up the viewer
         loadPDF(config.pdf, function(err, bookObj) {
             if (err) {
-                showPdfError(container, 'Error loading PDF: ' + err, config.pdf);
+                showPdfError(container, getStrings().loadError + ' ' + err, config.pdf);
                 console.error('PDF Viewer load error:', err);
                 return;
             }
@@ -330,7 +352,7 @@
             function continueInit(pageAspect) {
 
             // Calculate canvas dimensions
-            const dimensions = calculateDimensions(container, config, bookObj, effectiveLayout, undefined, pageAspect);
+            const dimensions = calculateDimensions(container, config, bookObj, undefined, pageAspect);
 
             // Options forwarded to the flipbook-viewer library
             const viewerOpts = {
@@ -377,7 +399,7 @@
             // First-time viewer initialisation
             startViewer(viewerData, viewerOpts, function(err, viewer) {
                 if (err) {
-                    showPdfError(container, 'Error initialising viewer: ' + err, config.pdf);
+                    showPdfError(container, getStrings().viewerError + ' ' + err, config.pdf);
                     console.error('PDF Viewer init error:', err);
                     return;
                 }
@@ -396,8 +418,6 @@
                 }
 
                 setupResponsiveBehavior(containerId, viewerData, viewerOpts);
-
-                console.log('PDF Viewer initialised:', containerId, useNativeMode ? '(native mode)' : '(image/flipbook mode)');
             });
 
             } // end continueInit
@@ -475,10 +495,7 @@
         // a single [p1|p2] spread with nothing to navigate, so its nav is hidden even
         // though it has >1 page. Fullscreen/print are unaffected.
         const wrapper = viewerData.bookWrapper;
-        const spreadCount = (wrapper && typeof wrapper.numSpreads === 'function')
-            ? wrapper.numSpreads()
-            : (wrapper ? wrapper.numPages() : 0);
-        const showPageNav = !config.singlepage && spreadCount > 1;
+        const showPageNav = !config.singlepage && wrapper.numSpreads() > 1;
 
         const controlsDiv = document.createElement('div');
         controlsDiv.className = 'bws-pdf-viewer-controls';
@@ -663,16 +680,11 @@
         function slotToPage(slot) {
             const v = viewerData.viewer;
             const total = (v && v.page_count) || Infinity;
-            const bw = viewerData.bookWrapper;
             // The wrapper owns the slot→page mapping (it knows traditional vs plain
-            // packing — B23). A blank/filler slot maps to 0; keep the last real page
+            // packing — V28). A blank/filler slot maps to 0; keep the last real page
             // in that case so the counter doesn't jump to a phantom page.
-            if (bw && typeof bw.slotToPage === 'function') {
-                const page = bw.slotToPage(slot);
-                return page > 0 ? Math.min(page, total) : (v && v.currentPage) || 1;
-            }
-            const page = slot < 1 ? 1 : slot; // slot 0 → cover (page 1); else slot == page
-            return Math.min(page, total);     // clamp trailing blank/over-count slots
+            const page = wrapper.slotToPage(slot);
+            return page > 0 ? Math.min(page, total) : (v && v.currentPage) || 1;
         }
 
         // Real pages visible in the spread that owns display slot `slot` (V33). The
@@ -683,12 +695,7 @@
         // delegates to the wrapper's packing-aware mapping (V28).
         function spreadPagesFor(slot) {
             const base = Math.floor(slot / 2) * 2;
-            const bw = viewerData.bookWrapper;
-            const raw = bw && typeof bw.slotToPage === 'function';
-            const pageOf = function(s) {
-                return raw ? bw.slotToPage(s) : (s < 1 ? 1 : s);
-            };
-            const pages = [pageOf(base), pageOf(base + 1)]
+            const pages = [wrapper.slotToPage(base), wrapper.slotToPage(base + 1)]
                 .filter(function(p) { return p > 0; }); // drop blank/filler halves
             if (!pages.length) return null;
             const total = (viewerData.viewer && viewerData.viewer.page_count) || Infinity;
@@ -1023,13 +1030,15 @@
         if (!loader) {
             loader = document.createElement('div');
             loader.className = 'bws-pdf-viewer-loading';
-            loader.innerHTML = '<span>Loading\u2026</span>';
+            const loaderText = document.createElement('span');
+            loaderText.textContent = getStrings().loading;
+            loader.appendChild(loaderText);
             container.appendChild(loader);
         }
 
         // Recalculate dimensions for the new layout (V22: reserve the captured
         // toolbar height so the fullscreen canvas leaves room for the docked bar).
-        const newDimensions = calculateDimensions(container, config, viewerData.bookWrapper, newLayout, viewerData.toolbarHeight, viewerData.pageAspect);
+        const newDimensions = calculateDimensions(container, config, viewerData.bookWrapper, viewerData.toolbarHeight, viewerData.pageAspect);
 
         const newOpts = Object.assign({}, baseOpts, {
             width:  newDimensions.width,
@@ -1044,7 +1053,7 @@
             viewerData.reiniting = false;
 
             if (err) {
-                showPdfError(container, 'Error reinitialising viewer: ' + err, config.pdf);
+                showPdfError(container, getStrings().viewerError + ' ' + err, config.pdf);
                 return;
             }
 
@@ -1081,7 +1090,7 @@
 
         if (!container.hasAttribute('tabindex')) container.setAttribute('tabindex', '0');
         container.setAttribute('role', 'document');
-        container.setAttribute('aria-label', 'PDF viewer, ' + (viewerData.bookWrapper ? viewerData.bookWrapper.numPages() : '') + ' pages');
+        container.setAttribute('aria-label', fillPlaceholders(getStrings().viewerLabel, viewerData.bookWrapper.numPages()));
 
         container.addEventListener('keydown', function(e) {
             if (currentFocusedViewer !== containerId) return;
@@ -1181,7 +1190,7 @@
             announcer.setAttribute('aria-atomic', 'true');
             container.appendChild(announcer);
         }
-        announcer.textContent = 'Page ' + pageNum + ' of ' + totalPages;
+        announcer.textContent = fillPlaceholders(getStrings().pageOfTotal, pageNum, totalPages);
     }
 
     // -------------------------------------------------------------------------
@@ -1210,14 +1219,27 @@
         const loadingTask = pdfjsLib.getDocument({ url: pdfUrl });
         loadingTask.promise.then(function(pdf) {
             const cache = {};
+            // Callbacks waiting on a render in flight, by page. The flip animation asks
+            // for its target pages every frame; without this each frame starts its own
+            // render of the same page.
+            const pending = {};
             const book = {
                 pdf: pdf,
                 numPages: function() { return pdf.numPages; },
-                getPage: function(pageNum, cb) {
+                getPage: function(pageNum, getPageCb) {
                     if (!pageNum || pageNum < 1 || pageNum > pdf.numPages) {
-                        return cb(null, null);
+                        return getPageCb(null, null);
                     }
-                    if (cache[pageNum]) return cb(null, cache[pageNum]);
+                    if (cache[pageNum]) return getPageCb(null, cache[pageNum]);
+                    if (pending[pageNum]) return pending[pageNum].push(getPageCb);
+
+                    pending[pageNum] = [getPageCb];
+                    // Cleared on error too, so a later call retries the page.
+                    const cb = function(err, pg) {
+                        const waiting = pending[pageNum];
+                        delete pending[pageNum];
+                        waiting.forEach(function(f) { f(err, pg); });
+                    };
 
                     pdf.getPage(pageNum).then(function(page) {
                         const scale      = 1.5;
@@ -1249,6 +1271,8 @@
                                 };
                                 cb(null, cache[pageNum]);
                             }, false);
+                            // Without this a failed decode would leave the page pending forever.
+                            img.addEventListener('error', function() { cb('Page ' + pageNum + ' image failed to load'); }, false);
                         }).catch(function(err) { cb(err); });
                     }).catch(function(err) { cb(err); });
                 },
@@ -1380,7 +1404,6 @@
      * @param {HTMLElement} container
      * @param {Object}      config
      * @param {Object}      bookObj
-     * @param {string}      layout   'single' or 'double'
      * @returns {{ width: number, height: number }}
      */
     /*
@@ -1444,19 +1467,30 @@
         return cap;
     }
 
-    function calculateDimensions(container, config, bookObj, layout, reserveHeight, pageAspect) {
-        // Width: 'auto', '100%', empty, or any non-numeric value → fill the container.
-        // A truly-empty width (admin field cleared, overriding the PHP '100%' default
-        // via the option merge — B16) must NOT become parseInt('')===NaN → library's
-        // 800px fallback; it means "fill container", same as '100%'/'auto'.
-        let width;
-        const explicitW = parseInt(config.width, 10);
-        if (config.width === '100%' || config.width === 'auto' ||
-            config.width === '' || config.width == null || isNaN(explicitW)) {
-            width = container.offsetWidth;
-        } else {
-            width = explicitW;
-        }
+    /**
+     * Resolve an author height ('600px', '50vh', '40%', '30em', bare '600') to
+     * pixels the way the browser would, by laying out a hidden probe beside the
+     * container. Returns 0 when the value does not resolve (auto, invalid, or a
+     * % of an auto-height parent), which callers treat as "derive from aspect".
+     * @since Unreleased
+     */
+    function cssHeightToPx(value, container) {
+        const parent = container.parentElement;
+        if (!parent || value == null || value === '' || value === 'auto') return 0;
+        const probe = document.createElement('div');
+        probe.style.cssText = 'display:block;width:0;visibility:hidden;';
+        probe.style.height = /^\d+(\.\d+)?$/.test(String(value)) ? value + 'px' : value;
+        parent.insertBefore(probe, container);
+        const px = probe.offsetHeight;
+        probe.remove();
+        return px;
+    }
+
+    function calculateDimensions(container, config, bookObj, reserveHeight, pageAspect) {
+        // Width: the container already carries the author width (PHP emits it inline,
+        // in any CSS unit), so read the laid-out box. Never parseInt(config.width):
+        // that reads '80%' as 80px.
+        let width = container.offsetWidth;
         // V22: in fullscreen, size the canvas to the real fullscreen box height so
         // the page scales up to fill the screen instead of keeping the small
         // width-derived height (leaving a black void below). Reserve room for the
@@ -1483,7 +1517,7 @@
         }
 
         let height;
-        const explicitH = parseInt(config.height, 10);
+        const explicitH = isFullscreen ? 0 : cssHeightToPx(config.height, container);
         if (isFullscreen) {
             // Prefer a live toolbar; fall back to the height captured before reinit
             // removed it (reserveHeight), then a sane default so the bar never clips.
@@ -1493,8 +1527,7 @@
             // (the aspect-derived width can otherwise exceed the physical screen).
             width  = Math.min(width, window.innerWidth || width);
             height = Math.max(0, (container.offsetHeight || window.innerHeight) - toolbarH);
-        } else if (config.height === 'auto' || config.height === '' ||
-                   config.height == null || isNaN(explicitH)) {
+        } else if (!explicitH) {
             // Derive an exact spread box from the page aspect so the canvas wraps the
             // content edge-to-edge (no letterbox, truly centered). Without an aspect
             // (page-1 fetch failed) fall back to the old temporary default.

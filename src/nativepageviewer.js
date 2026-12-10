@@ -48,12 +48,14 @@ class NativePageViewer extends EventEmitter {
     this.currentPage = 1;
     this.page_count = 0;
     this.loadedPages = new Set();
+    this.pageContainers = [];
   }
 
   goToPage(pageNum) {
     if (pageNum < 1 || pageNum > this.page_count) return;
 
-    const pageContainer = document.querySelector(`[data-page-number="${pageNum}"]`);
+    // This viewer's own pages only: a page-wide lookup would find another viewer's.
+    const pageContainer = this.pageContainers[pageNum - 1];
     if (pageContainer) {
       pageContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
       this.currentPage = pageNum;
@@ -161,7 +163,7 @@ function setupContainer(ctx, pdf, cb) {
  * Create placeholder containers for all pages
  */
 function createPageContainers(ctx, viewer, cb) {
-  ctx.pageContainers = [];
+  ctx.pageContainers = viewer.pageContainers;
 
   for (let pageNum = 1; pageNum <= viewer.page_count; pageNum++) {
     const container = createPageContainer(pageNum);
@@ -180,7 +182,6 @@ function createPageContainer(pageNum) {
   container.attr({
     'data-page-number': pageNum,
     'data-loaded': 'false',
-    'id': `page-container-${pageNum}`
   });
 
   return container;
