@@ -17,6 +17,7 @@ This file is **how-to + onboarding only**. The durable facts live elsewhere, eac
 | Where each kind of decision lives, the ADR bar, the retired `ADR-*` redirect map | [docs/adr/README.md](docs/adr/README.md) | CLAUDE.md, docs/agents/domain.md |
 | Public usage: install, shortcode examples, filter-hook cookbook, requirements | [README.md](README.md) | CLAUDE.md |
 | What changed in each release, and what is unreleased | [CHANGELOG.md](CHANGELOG.md) | readme.txt |
+| What a diff is checked against: text style, the code-comment rule, review judgment checks | [CODING_STANDARDS.md](CODING_STANDARDS.md) (read before writing code) | CLAUDE.md |
 | How to cut a release: version locations, checks, tag, rebuild | [docs/releasing.md](docs/releasing.md) | CLAUDE.md, README.md |
 | Non-bug work index (enhancements, open questions, wayfinder efforts) | [docs/future-work.md](docs/future-work.md) | GitHub Issues |
 | The tracker split (GitHub vs `.scratch/` vs `future-work.md`), id forms, publication | [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) | other docs (CLAUDE.md keeps only the spec-lifecycle pointer) |
