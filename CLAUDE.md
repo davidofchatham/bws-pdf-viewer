@@ -128,7 +128,7 @@ Keep the doc set from drifting. When you touch code or docs:
 
 ## Spec lifecycle and tracked prose
 
-Specs and tickets are private working files (`.scratch/<slug>/`); they die at merge. At merge a finished spec is lifted into `docs/design-history/` (moved, not copied; the PR body is the second record), and its load-bearing parts migrate out: invariants and decisions → `docs/architecture.md`, delta → `readme.txt` changelog, cause → commit body. An unbuilt plan is never lifted. Full rules: `docs/agents/issue-tracker.md` § Publication.
+Specs and tickets are private working files (`.scratch/<slug>/`); they die at merge. At merge a finished spec is lifted into `docs/design-history/` (moved, not copied; the PR body is the second record), and its load-bearing parts migrate out: invariants and decisions → `docs/architecture.md`, delta → `CHANGELOG.md` under `## [Unreleased]`, cause → commit body. An unbuilt plan is never lifted. Full rules: `docs/agents/issue-tracker.md` § Publication.
 
 Tracked prose is scanned. `scripts/check-private-citations.sh` fails any committed file other than `docs/future-work.md` that cites a literal `.scratch/` or `.claude/` path (cite the `FW-N` id instead); `scripts/check-tracked-pii.sh` fails local paths, emails and unlisted domains. Both run in CI (`.github/workflows/committed-content-guards.yml`) and are proven by `scripts/self-test-guards.sh`. The repo is public.
 

@@ -21,7 +21,7 @@ If any of these files don't exist, **proceed silently**. Don't flag their absenc
 | Bugs | GitHub Issues |
 | Tracker split, spec lifecycle | `docs/agents/issue-tracker.md` |
 | Public usage, install, shortcode examples | `README.md` |
-| Version history | the `readme.txt` changelog |
+| Version history | `CHANGELOG.md` |
 | Finished specs | `docs/design-history/` |
 
 ## Where a decision lives
