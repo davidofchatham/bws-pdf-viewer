@@ -7,17 +7,18 @@
  * responsive-reinit page preservation, and text-layer presence after the PDF.js 6
  * builder swap.
  *
- * Usage (from repo root, http-server serving repo root on :8123):
+ * Usage (from repo root, after npm run start):
  *   node test/verify-toolbar.js
  *
  * Exits 0 when all checks pass.
  */
 const { chromium } = require('playwright-core');
 
-const BASE = 'http://127.0.0.1:8123';
-const URL = BASE + '/test/harness-toolbar.html';
+const serve = require('./serve');
 
 async function main() {
+  const BASE = await serve();
+  const URL = BASE + '/test/harness-toolbar.html';
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);
@@ -320,7 +321,7 @@ async function main() {
   if (errors.length === 0) pass('zero JS console errors');
   else fail('JS errors: ' + JSON.stringify(errors));
 
-  await page.screenshot({ path: __dirname + '/toolbar.png', fullPage: true });
+  await page.screenshot({ path: __dirname + '/screenshots/toolbar.png', fullPage: true });
   await page.close();
   await browser.close();
 

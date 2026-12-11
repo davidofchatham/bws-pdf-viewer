@@ -10,3 +10,5 @@ node_modules/
 # installs symlink the repo root, which reads dist/ off disk — run
 # `npm ci && npm run start` after a fresh clone to populate it.
 dist/
+# Written by the verify scripts.
+test/screenshots/

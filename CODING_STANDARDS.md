@@ -21,7 +21,7 @@ Check each against the diff. The owner decides what the rule says.
 
 | What the reviewer checks | Owner |
 |---|---|
-| `npm run lint` passes with no errors. CI runs it only at release, and no gate checks PHP. A failing gate is a blocker, and the gates' own checks are not restated here. | `eslint.config.js` |
+| `npm run lint` passes with no errors. CI runs it on every push to `master`, every pull request, and at release, and no gate checks PHP. A failing gate is a blocker, and the gates' own checks are not restated here. | `eslint.config.js` |
 | The committed-content guards pass. | `scripts/check-private-citations.sh`, `scripts/check-tracked-pii.sh` |
 | Every behavioral invariant (`V<n>`) still holds. | `docs/architecture.md` § Invariants |
 | No own control where the library or PDF.js already provides it. | `CLAUDE.md` § Working rules; V9 |

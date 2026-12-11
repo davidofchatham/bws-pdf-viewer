@@ -2,7 +2,6 @@
 /**
  * Audit-fix verification (test/harness-audit.html).
  *
- *   npx http-server -p 8123 -c-1 &
  *   node test/verify-audit.js
  *
  * Checks: a percentage width and a vh height size the flipbook canvas in CSS
@@ -11,11 +10,12 @@
  * again does not start a second copy of a running viewer.
  */
 const { chromium } = require('playwright-core');
-const BASE = 'http://127.0.0.1:8123';
+const serve = require('./serve');
 const VIEWPORT = { width: 1100, height: 900 };
 const IDS = ['flip-pct', 'flip-vh', 'flip-count', 'doc-a', 'doc-b'];
 
 async function main() {
+  const BASE = await serve();
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);

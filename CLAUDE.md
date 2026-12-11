@@ -28,7 +28,7 @@ The **authoritative shortcode att list** (names, defaults, sanitizers) is `$defa
 
 ## Build Commands
 
-`npm run start` (production build → `/dist`) · `npm run test` (dev server, live reload) · `npm run clean` (wipe `/dist`). Public build/install steps: README § Development / § Installation.
+`npm run start` (production build → `/dist`) · `npm run test` (dev server, live reload) · `npm run clean` (wipe `/dist`) · `npm run verify` (build, then every `test/verify-*.js` browser check; needs system Chrome). Public build/install steps: README § Development / § Installation.
 
 ## Architecture at a glance
 
@@ -82,6 +82,8 @@ Both the core library and the WP integration read `window.devicePixelRatio` and 
 4. Upload changed built files to the WordPress plugin dir: `dist/bws-viewer-engines.js`, `dist/pdf.js`, `dist/pdf.worker.js` (if changed), `includes/bws-pdf-viewer.js`, `includes/bws-pdf-viewer.css`, `bws-pdf-viewer.php` (each if changed).
 5. Hard refresh (Ctrl+F5) — browser/WordPress cache old scripts otherwise; bump the version in `bws-pdf-viewer.php` for cache busting.
 6. Test the WordPress integration.
+
+Before committing a change to `src/` or `includes/`, run `npm run verify`.
 
 ## Troubleshooting
 

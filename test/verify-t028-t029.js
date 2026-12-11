@@ -5,16 +5,16 @@
  *
  * Usage (from repo root):
  *   npm i -D playwright-core        # once; drives installed system Chrome, no browser download
- *   npx http-server -p 8123 -c-1 &  # serve repo root
  *   node test/verify-t028-t029.js
  *
- * Exits 0 when all checks pass; screenshots written next to this script.
+ * Exits 0 when all checks pass; screenshots written to test/screenshots/.
  */
 const { chromium } = require('playwright-core');
 
-const BASE = 'http://127.0.0.1:8123';
+const serve = require('./serve');
 
 async function main() {
+  const BASE = await serve();
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);
@@ -62,8 +62,10 @@ async function main() {
     if (info.a.canvas && info.b.canvas) {
       const ra = info.a.canvas.w / info.a.canvas.h;
       const rb = info.b.canvas.w / info.b.canvas.h;
-      if (ra > rb * 1.4) pass(`T028: layouts independent (wide ratio ${ra.toFixed(2)} vs narrow ${rb.toFixed(2)})`);
-      else fail(`T028: layouts NOT independent (wide ratio ${ra.toFixed(2)} vs narrow ${rb.toFixed(2)})`);
+      // Each fills its own column, and both keep the spread shape (V24).
+      const sizes = `widths ${info.a.canvas.cssW}/${info.b.canvas.cssW}, ratios ${ra.toFixed(2)}/${rb.toFixed(2)}`;
+      if (info.a.canvas.cssW > info.b.canvas.cssW * 1.4 && Math.abs(ra - rb) < 0.05) pass(`T028: sized independently (${sizes})`);
+      else fail(`T028: NOT sized independently (${sizes})`);
     }
     if (info.a.hasControls && info.b.hasControls) pass(`T028: controls present on both (buttons: ${info.a.controlButtons}/${info.b.controlButtons})`);
     else fail(`T028: controls missing (a: ${info.a.hasControls}, b: ${info.b.hasControls})`);
@@ -73,7 +75,7 @@ async function main() {
     else fail('T028: JS errors: ' + JSON.stringify(errors));
     console.log('T028 counters:', JSON.stringify({ a: info.a.counterText, b: info.b.counterText }));
 
-    await page.screenshot({ path: __dirname + '/t028.png', fullPage: true });
+    await page.screenshot({ path: __dirname + '/screenshots/t028.png', fullPage: true });
     await page.close();
   }
 
@@ -108,7 +110,7 @@ async function main() {
     else fail('T029: loading indicator still present');
     console.log('T029 message:', err.message);
 
-    await page.screenshot({ path: __dirname + '/t029.png', fullPage: true });
+    await page.screenshot({ path: __dirname + '/screenshots/t029.png', fullPage: true });
     await page.close();
   }
 

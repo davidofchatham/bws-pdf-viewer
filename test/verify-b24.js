@@ -2,7 +2,6 @@
 /**
  * B24 verification: flipbook honors an ancestor max-height.
  *
- *   npx http-server -p 8123 -c-1 &
  *   node test/verify-b24.js
  *
  * A portrait 1-page flipbook inside a max-height:400px wrapper must have its canvas
@@ -12,11 +11,12 @@
  * with no ancestor cap must stay tall (B22 fill-width behavior unchanged).
  */
 const { chromium } = require('playwright-core');
-const BASE = 'http://127.0.0.1:8123';
+const serve = require('./serve');
 const CAP = 400;          // .capped-wrap max-height
 const TOOLBAR_RESERVE = 48;
 
 async function main() {
+  const BASE = await serve();
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);
@@ -79,7 +79,7 @@ async function main() {
   if (free.drawnFrac >= 0.9) pass(`uncapped control fills width (drawnFrac=${free.drawnFrac.toFixed(2)})`);
   else fail(`uncapped control not filling width: drawnFrac=${free.drawnFrac.toFixed(2)}`);
 
-  await page.screenshot({ path: __dirname + '/b24-shot.png', fullPage: true });
+  await page.screenshot({ path: __dirname + '/screenshots/b24-shot.png', fullPage: true });
 
   if (errors.length) errors.forEach((e) => fail(e));
   console.log('\n=== B24 verification ===');

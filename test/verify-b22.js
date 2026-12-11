@@ -2,15 +2,15 @@
 /**
  * B22 verification: flipbook fill-width for 1-page and 2-page books.
  *
- *   npx http-server -p 8123 -c-1 &
  *   node test/verify-b22.js
  *
- * Exits 0 when all checks pass; writes screenshots next to this script.
+ * Exits 0 when all checks pass; writes screenshots to test/screenshots/.
  */
 const { chromium } = require('playwright-core');
-const BASE = 'http://127.0.0.1:8123';
+const serve = require('./serve');
 
 async function main() {
+  const BASE = await serve();
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);
@@ -137,7 +137,7 @@ async function main() {
   if (threeAfter.nextDisabled === true) pass('3-page Next disabled on last spread');
   else fail(`3-page Next should disable on last spread, got ${threeAfter.nextDisabled}`);
 
-  await page.screenshot({ path: __dirname + '/b22-shot.png', fullPage: true });
+  await page.screenshot({ path: __dirname + '/screenshots/b22-shot.png', fullPage: true });
 
   if (errors.length) errors.forEach((e) => fail(e));
   console.log('\n=== B22 verification ===');

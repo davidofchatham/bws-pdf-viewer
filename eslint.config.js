@@ -80,7 +80,7 @@ module.exports = [
   {
     // Verification scripts — CommonJS under node. They also embed browser code
     // inside playwright page.evaluate() closures, so browser globals are allowed.
-    files: ['test/verify-*.js'],
+    files: ['test/verify-*.js', 'test/serve.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',

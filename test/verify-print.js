@@ -16,32 +16,16 @@
  * Usage (from repo root; serves :8123 and :8124 itself):
  *   node test/verify-print.js
  */
-const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright-core');
+const serve = require('./serve');
 
 const ROOT = path.resolve(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.pdf': 'application/pdf' };
-
-function serve(port, cors) {
-  return new Promise((resolve) => {
-    const s = http.createServer((req, res) => {
-      const file = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
-      if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
-        res.writeHead(404); return res.end();
-      }
-      const h = { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream' };
-      if (cors) h['Access-Control-Allow-Origin'] = '*';
-      res.writeHead(200, h);
-      fs.createReadStream(file).pipe(res);
-    });
-    s.listen(port, '127.0.0.1', () => resolve(s));
-  });
-}
 
 async function main() {
-  const servers = [await serve(8123, false), await serve(8124, true)];
+  await serve(8123);
+  await serve(8124, true);
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);
@@ -175,7 +159,6 @@ async function main() {
 
   await page.close();
   await browser.close();
-  servers.forEach((s) => s.close());
 
   let failed = 0;
   for (const [s, m] of results) { console.log(s + '  ' + m); if (s === 'FAIL') failed++; }

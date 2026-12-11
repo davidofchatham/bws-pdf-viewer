@@ -16,17 +16,18 @@
  * Reuses harness-toolbar.html (the 002 fixtures already carry the modes we need;
  * show_download defaults on when the config key is absent — !== false).
  *
- * Usage (from repo root, http-server serving repo root on :8123):
+ * Usage (from repo root, after npm run start):
  *   node test/verify-toolbar-icons.js
  *
  * Exits 0 when all checks pass.
  */
 const { chromium } = require('playwright-core');
 
-const BASE = 'http://127.0.0.1:8123';
-const URL = BASE + '/test/harness-toolbar.html';
+const serve = require('./serve');
 
 async function main() {
+  const BASE = await serve();
+  const URL = BASE + '/test/harness-toolbar.html';
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   const results = [];
   const fail = (m) => results.push(['FAIL', m]);
