@@ -36,6 +36,19 @@ async function main() {
 
     const canvasWidth = (id) => page.evaluate((i) => parseInt(document.querySelector('#' + i + ' canvas').style.width, 10), id);
     const pixels = (id) => page.evaluate((i) => document.querySelector('#' + i + ' canvas').toDataURL(), id);
+    // A page rendered again can differ by a few antialiasing levels.
+    const samePicture = (a, b) => page.evaluate(async (urls) => {
+      const [m, n] = await Promise.all(urls.map(async (url) => {
+        const img = new Image();
+        img.src = url;
+        await img.decode();
+        const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+        const g = canvas.getContext('2d');
+        g.drawImage(img, 0, 0);
+        return g.getImageData(0, 0, img.width, img.height).data;
+      }));
+      return m.length === n.length && m.every((v, i) => Math.abs(v - n[i]) <= 16);
+    }, [a, b]);
     const resize = async (sel, px) => {
       await page.evaluate(([s, w]) => { document.querySelector(s).style.width = w + 'px'; }, [sel, px]);
       await page.waitForTimeout(600); // debounce plus rebuild
@@ -80,7 +93,7 @@ async function main() {
     const before = await pixels('bws-pdf-b');
     await resize('.col-narrow', 500);
     await resize('.col-narrow', 700);
-    if (await pixels('bws-pdf-b') === before) pass('T028: viewer with no toolbar keeps its spread');
+    if (await samePicture(await pixels('bws-pdf-b'), before)) pass('T028: viewer with no toolbar keeps its spread');
     else fail('T028: viewer with no toolbar lost its spread');
 
     // Neither hiding the container nor a height change rebuilds.

@@ -9,6 +9,8 @@
     // Track all active viewers — key: containerId, value: viewerData object
     const activeViewers = new Map();
     const startedContainers = new WeakSet();
+    // Rendered pages a flipbook holds on to. A flip draws four.
+    const PAGE_CACHE_SIZE = 8;
     let currentFocusedViewer = null;
 
     // -------------------------------------------------------------------------
@@ -321,6 +323,7 @@
             if (config.singlepage) {
                 continueInit(null);
             } else {
+                bookObj.fit(container.offsetWidth);
                 bookObj.getPage(1, function(pgErr, firstPage) {
                     const pageAspect = (firstPage && firstPage.width && firstPage.height)
                         ? { w: firstPage.width, h: firstPage.height }
@@ -412,6 +415,7 @@
      * @param {Function} cb          (err, viewer)
      */
     function startViewer(viewerData, opts, cb) {
+        viewerData.bookWrapper.fit(viewerData.container.offsetWidth);
         flipbook.init(viewerData.bookWrapper, viewerData.container, opts, cb);
     }
 
@@ -1220,9 +1224,11 @@
      * Load a PDF via PDF.js and return a book interface object.
      *
      * The book interface exposes:
-     *   { numPages(), getPage(n, cb), pdf }
+     *   { numPages(), getPage(n, cb), fit(width), pdf }
      *
-     * Pages are rendered to <canvas> elements and cached by page number.
+     * getPage renders to a <canvas> no larger than the viewer needs: fit() takes
+     * the viewer's CSS width before each build. Only the PAGE_CACHE_SIZE most
+     * recently used pages are kept, because every page held costs its full bitmap.
      * The book object is used by both the flipbook library (page images) and
      * nativePageViewer (direct PDF.js rendering).
      *
@@ -1237,61 +1243,72 @@
         // PDF.js v6+ requires a parameter object (string argument removed)
         const loadingTask = pdfjsLib.getDocument({ url: pdfUrl });
         loadingTask.promise.then(function(pdf) {
-            const cache = {};
+            let cache = new Map(); // least recently used first
             // Callbacks waiting on a render in flight, by page. The flip animation asks
             // for its target pages every frame; without this each frame starts its own
             // render of the same page.
-            const pending = {};
+            let pending = new Map();
+            let pageWidth = 0; // device pixels
             const book = {
                 pdf: pdf,
                 numPages: function() { return pdf.numPages; },
+                /**
+                 * Take the viewer's CSS width for later renders. Growth drops the
+                 * cached bitmaps, now too small; shrinking keeps them. A hidden
+                 * container reads 0, which says nothing about its size.
+                 *
+                 * @since Unreleased
+                 * @param {number} cssWidth
+                 */
+                fit: function(cssWidth) {
+                    if (!cssWidth) return;
+                    const outputScale = window.devicePixelRatio || 1;
+                    const across = pdf.numPages === 1 ? 1 : 2;
+                    const width = Math.ceil(cssWidth / across * outputScale);
+                    if (width > pageWidth) {
+                        // New maps, so a render in flight settles into the old ones.
+                        cache = new Map();
+                        pending = new Map();
+                    }
+                    pageWidth = width;
+                },
                 getPage: function(pageNum, getPageCb) {
                     if (!pageNum || pageNum < 1 || pageNum > pdf.numPages) {
                         return getPageCb(null, null);
                     }
-                    if (cache[pageNum]) return getPageCb(null, cache[pageNum]);
-                    if (pending[pageNum]) return pending[pageNum].push(getPageCb);
+                    const hit = cache.get(pageNum);
+                    if (hit) {
+                        cache.delete(pageNum);
+                        cache.set(pageNum, hit);
+                        return getPageCb(null, hit);
+                    }
+                    if (pending.has(pageNum)) return pending.get(pageNum).push(getPageCb);
 
-                    pending[pageNum] = [getPageCb];
+                    const pages = cache;
+                    const inFlight = pending;
+                    // Never shown yet: draw something until fit() learns the width.
+                    const renderWidth = pageWidth || 600;
+                    inFlight.set(pageNum, [getPageCb]);
                     // Cleared on error too, so a later call retries the page.
                     const cb = function(err, pg) {
-                        const waiting = pending[pageNum];
-                        delete pending[pageNum];
+                        const waiting = inFlight.get(pageNum);
+                        inFlight.delete(pageNum);
                         waiting.forEach(function(f) { f(err, pg); });
                     };
 
                     pdf.getPage(pageNum).then(function(page) {
-                        const scale      = 1.5;
-                        const viewport   = page.getViewport({ scale: scale });
-                        const outputScale = window.devicePixelRatio || 1;
+                        const scale    = renderWidth / page.getViewport({ scale: 1 }).width;
+                        const viewport = page.getViewport({ scale: scale });
 
-                        const canvas       = document.createElement('canvas');
-                        canvas.width       = Math.floor(viewport.width  * outputScale);
-                        canvas.height      = Math.floor(viewport.height * outputScale);
-                        canvas.style.width  = Math.floor(viewport.width)  + 'px';
-                        canvas.style.height = Math.floor(viewport.height) + 'px';
+                        const canvas  = document.createElement('canvas');
+                        canvas.width  = Math.floor(viewport.width);
+                        canvas.height = Math.floor(viewport.height);
 
-                        const transform     = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : null;
-                        const renderContext = {
-                            canvasContext: canvas.getContext('2d'),
-                            transform:     transform,
-                            viewport:      viewport,
-                        };
-
-                        page.render(renderContext).promise.then(function() {
-                            const img = new Image();
-                            img.src = canvas.toDataURL();
-                            img.addEventListener('load', function() {
-                                cache[pageNum] = {
-                                    img:    img,
-                                    num:    pageNum,
-                                    width:  img.width,
-                                    height: img.height,
-                                };
-                                cb(null, cache[pageNum]);
-                            }, false);
-                            // Without this a failed decode would leave the page pending forever.
-                            img.addEventListener('error', function() { cb('Page ' + pageNum + ' image failed to load'); }, false);
+                        page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function() {
+                            const entry = { img: canvas, num: pageNum, width: canvas.width, height: canvas.height };
+                            pages.set(pageNum, entry);
+                            if (pages.size > PAGE_CACHE_SIZE) pages.delete(pages.keys().next().value);
+                            cb(null, entry);
                         }).catch(function(err) { cb(err); });
                     }).catch(function(err) { cb(err); });
                 },
@@ -1341,6 +1358,7 @@
 
         return {
             pdf: bookObj.pdf,
+            fit: bookObj.fit,
             numPages: function() { return bookObj.numPages(); },
 
             // Number of spreads (views) the flipbook paginates over. The library's
@@ -1404,9 +1422,7 @@
         const canvas = document.createElement('canvas');
         canvas.width  = width;
         canvas.height = height;
-        const img = new Image();
-        img.src = canvas.toDataURL();
-        return { img: img, num: 0, width: width, height: height };
+        return { img: canvas, num: 0, width: width, height: height };
     }
 
     // -------------------------------------------------------------------------

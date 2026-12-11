@@ -1,6 +1,8 @@
 # Changelog
 
 ## [Unreleased]
+* FIX: A flipbook now keeps only the 8 most recently viewed pages in memory, drawn to suit the viewer's width. It used to keep every page it had shown, at a fixed size, which on a phone is far larger than the screen.
+* FIX: A page that is slow to render no longer appears over the pages you have since moved to.
 * FIX: A flipbook now resizes with its container, for example when the window is maximized or a tablet is rotated. It used to keep its first size unless the width crossed the breakpoint, and never resized with a fixed layout. The reading position and toolbar focus are kept.
 * CHANGE: The `layout` and `breakpoint` settings are still accepted but have no effect. A flipbook always shows two-page spreads, or one page for a one-page PDF.
 * FIX: Continuous (document) mode now scrolls in fullscreen. Only the pages on the first screen could be read. The toolbar stays at the top, entering and exiting keep the current page, and the Up, Down, Space, PageUp, and PageDown keys scroll through tall pages.

@@ -1,0 +1,65 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>#24 harness: flipbook page cache</title>
+<link rel="stylesheet" href="/includes/bws-pdf-viewer.css">
+<style>
+  body { margin: 0; }
+</style>
+</head>
+<body>
+  <div id="bws-pdf-a" class="bws-pdf-viewer-container" style="width: 100%;"
+    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"auto","bookLayout":"traditional","width":"100%","height":"auto","backgroundColor":"#353535","boxColor":"#353535","boxBorder":0,"margin":0.5,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
+    <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
+  </div>
+
+  <script src="/dist/pdf.js"></script>
+  <script>
+    // Records every page render and every page drawn on screen. A page number
+    // listed in __hold keeps its render unfinished until __release() is called.
+    window.__renders = [];
+    window.__drawn = [];
+    window.__hold = [];
+
+    let release;
+    const released = new Promise((resolve) => { release = resolve; });
+    window.__release = release;
+
+    const lib = window.pdfjsLib;
+    window.pdfjsLib = Object.assign({}, lib, {
+      getDocument(source) {
+        return { promise: lib.getDocument(source).promise.then((doc) => {
+          const getPage = doc.getPage.bind(doc);
+          const wrapped = new Set();
+          doc.getPage = (n) => getPage(n).then((page) => {
+            if (!wrapped.has(page)) {
+              wrapped.add(page);
+              const render = page.render.bind(page);
+              page.render = (options) => {
+                options.canvasContext.canvas.__page = n;
+                window.__renders.push(n);
+                const task = render(options);
+                return { promise: window.__hold.includes(n) ? released.then(() => task.promise) : task.promise };
+              };
+            }
+            return page;
+          });
+          return doc;
+        }) };
+      },
+    });
+
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
+      if (this.canvas.isConnected) {
+        window.__drawn.push({ tag: source.tagName, width: source.width, page: source.__page });
+      }
+      return drawImage.call(this, source, ...args);
+    };
+  </script>
+  <script src="/dist/bws-viewer-engines.js"></script>
+  <script src="/includes/bws-pdf-viewer.js"></script>
+</body>
+</html>

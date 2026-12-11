@@ -367,15 +367,19 @@ function calcLayout(ctx) {
  */
 function showPages(ctx, viewer) {
   const canvas = ctx.canvas;
-  const left_ = ctx.showNdx * 2;
+  const ndx = ctx.showNdx;
+  const left_ = ndx * 2;
   const right_ = left_ + 1;
   canvas.ctx.save();
   show_bg_1();
   ctx.book.getPage(left_, (err, left) => {
     if(err) return console.error(err);
+    // A render can finish after the reader has moved on.
+    if(ctx.showNdx !== ndx) return canvas.ctx.restore();
     if(!ctx.flipNdx && ctx.flipNdx !== 0 && left) viewer.emit('seen', left_);
     ctx.book.getPage(right_, (err, right) => {
       if(err) return console.error(err);
+      if(ctx.showNdx !== ndx) return canvas.ctx.restore();
       if(!ctx.flipNdx && ctx.flipNdx !== 0 && right) viewer.emit('seen', right_);
       show_pgs_1(left, right, () => canvas.ctx.restore());
     })
@@ -473,7 +477,8 @@ function showFlip(ctx, viewer) {
   showPages(ctx, viewer);
 
   const canvas = ctx.canvas;
-  const left = ctx.flipNdx * 2;
+  const target = ctx.flipNdx;
+  const left = target * 2;
   const right = left + 1;
   const layout = calcLayout(ctx);
   const strength = 0.5 - Math.abs(0.5 - ctx.flipFrac);
@@ -483,6 +488,7 @@ function showFlip(ctx, viewer) {
     if(err) return console.error(err);
     ctx.book.getPage(right, (err, right) => {
       if(err) return console.error(err);
+      if(ctx.flipNdx !== target) return canvas.ctx.restore();
       show_flip_1(left, right, ctx.flipFrac, () => canvas.ctx.restore());
     })
   })
