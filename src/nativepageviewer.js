@@ -56,7 +56,11 @@ class NativePageViewer extends EventEmitter {
     // This viewer's own pages only: a page-wide lookup would find another viewer's.
     const pageContainer = this.pageContainers[pageNum - 1];
     if (pageContainer) {
-      pageContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // A long smooth scroll stalls in WebKit while pages draw and unload under it.
+      // Distance in pixels, not pages: a page can be taller than the screen.
+      const near = Math.abs(pageContainer.getBoundingClientRect().top) <= 2 * window.innerHeight;
+      const motionOk = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pageContainer.scrollIntoView({ behavior: near && motionOk ? 'smooth' : 'instant', block: 'start' });
       this.currentPage = pageNum;
       this.emit('seen', pageNum);
     }

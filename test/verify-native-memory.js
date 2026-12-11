@@ -202,6 +202,18 @@ async function endOfDocument(browser) {
   await page.context().close();
 }
 
+/** A visitor who prefers reduced motion gets a page jump at once, not a scroll. */
+async function reducedMotion(browser) {
+  // Tall enough that the next page is near, so it would otherwise scroll smoothly.
+  const page = await open(browser, { reducedMotion: 'reduce', viewport: { width: 1280, height: 1400 } });
+  await page.focus('#v');
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(100);
+  const top = await pageTop(page, 2);
+  check(Math.abs(top) <= 5, `reduced motion: ArrowRight puts page 2 at ${top}px after 100ms`);
+  await page.context().close();
+}
+
 /** Every page in view at load: the reader is at the start, not the end. */
 async function shortDocument(browser) {
   const page = await open(browser, { ...PHONE, pages: 2, viewport: { width: 390, height: 1200 } });
@@ -301,6 +313,7 @@ async function main() {
   await rotation(browser);
   await endOfDocument(browser);
   await shortDocument(browser);
+  await reducedMotion(browser);
   await fullscreen(browser, 'fullscreen', { width: 1280, height: 800 });
   await fullscreen(browser, 'short fullscreen', { width: 740, height: 360 });
   await browser.close();
