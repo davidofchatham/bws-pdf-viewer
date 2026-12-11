@@ -197,7 +197,7 @@ function createPageContainer(pageNum) {
  * shortcut: an unrendered page takes page 1's size. A page of another size
  * resizes on first render; read every page's size up front if that jump matters.
  *
- * @since Unreleased
+ * @since 0.6.0
  */
 function sizePageContainer(container, viewport) {
   container.style.width = Math.floor(viewport.width) + 'px';

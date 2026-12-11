@@ -3,7 +3,7 @@
  * Plugin Name: BWS PDF Viewer
  * Plugin URI: https://github.com/davidofchatham/bws-pdf-viewer
  * Description: Embed PDFs via shortcode with support for flipbook effects and continuous scrolling.
- * Version: 0.5.2
+ * Version: 0.6.0
  * Requires at least: 6.0
  * Requires PHP: 7.4
  * Author: Charles (theproductiveprogrammer), David Mitchell (Bridge Web Solutions), and Claude AI
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Define plugin constants
-define('BWS_PDF_VIEWER_VERSION', '0.5.2');
+define('BWS_PDF_VIEWER_VERSION', '0.6.0');
 define('BWS_PDF_VIEWER_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('BWS_PDF_VIEWER_PLUGIN_URL', plugin_dir_url(__FILE__));
 define('BWS_PDF_VIEWER_PLUGIN_BASENAME', plugin_basename(__FILE__));
@@ -356,7 +356,7 @@ class BWS_PDF_Viewer {
      * contributor could put arbitrary CSS into the container's inline style.
      * A bare number gets 'px', which CSS needs and JS sizing reads.
      *
-     * @since Unreleased
+     * @since 0.6.0
      * @param mixed  $value   Raw att or saved option value.
      * @param string $default Plugin default for the key.
      * @return string

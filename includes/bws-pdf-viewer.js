@@ -58,7 +58,7 @@
 
     /**
      * Fill the numbered placeholders (%1$s, %2$s) of a translated string.
-     * @since Unreleased
+     * @since 0.6.0
      */
     function fillPlaceholders(str) {
         const args = arguments;
@@ -1051,7 +1051,7 @@
     /**
      * Whether this element is the fullscreen one.
      *
-     * @since Unreleased
+     * @since 0.6.0
      * @param {HTMLElement} el
      */
     function isFullscreen(el) {
@@ -1062,7 +1062,7 @@
      * Continuous mode scrolls its own box in fullscreen, so carry the reading
      * position across both ways and give that box the keyboard.
      *
-     * @since Unreleased
+     * @since 0.6.0
      * @param {Object} viewerData
      */
     function setupContinuousFullscreen(viewerData) {
@@ -1257,7 +1257,7 @@
                  * cached bitmaps, now too small; shrinking keeps them. A hidden
                  * container reads 0, which says nothing about its size.
                  *
-                 * @since Unreleased
+                 * @since 0.6.0
                  * @param {number} cssWidth
                  */
                 fit: function(cssWidth) {
@@ -1507,7 +1507,7 @@
      * pixels the way the browser would, by laying out a hidden probe beside the
      * container. Returns 0 when the value does not resolve (auto, invalid, or a
      * % of an auto-height parent), which callers treat as "derive from aspect".
-     * @since Unreleased
+     * @since 0.6.0
      */
     function cssHeightToPx(value, container) {
         const parent = container.parentElement;

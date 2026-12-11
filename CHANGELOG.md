@@ -1,22 +1,34 @@
 # Changelog
 
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
 ## [Unreleased]
-* FIX: A flipbook now keeps only the 8 most recently viewed pages in memory, drawn to suit the viewer's width. It used to keep every page it had shown, at a fixed size, which on a phone is far larger than the screen.
-* FIX: A page that is slow to render no longer appears over the pages you have since moved to.
-* FIX: A flipbook now resizes with its container, for example when the window is maximized or a tablet is rotated. It used to keep its first size unless the width crossed the breakpoint, and never resized with a fixed layout. The reading position and toolbar focus are kept.
-* CHANGE: The `layout` and `breakpoint` settings are still accepted but have no effect. A flipbook always shows two-page spreads, or one page for a one-page PDF.
-* FIX: Continuous (document) mode now scrolls in fullscreen. Only the pages on the first screen could be read. The toolbar stays at the top, entering and exiting keep the current page, and the Up, Down, Space, PageUp, and PageDown keys scroll through tall pages.
-* FIX: Continuous (document) mode now renders only the pages near the screen and frees the rest. It used to render every page as soon as the document loaded. A jump to a far page (End, Home, the page box) lands at once instead of scrolling there, and no page jump animates when the visitor prefers reduced motion.
-* FIX: Continuous mode on phones and tablets now uses the same viewer as desktop, so text can be selected and links followed. It used to draw every page up front as an image and keep them all.
-* FIX: Continuous mode pages keep their shape when the window narrows or a phone is rotated. They used to be stretched.
-* CHANGE: The `force_native` shortcode attribute is removed. Continuous mode has one viewer, so there is nothing to choose. A shortcode that still has the attribute ignores it.
-* FIX: The width and height attributes now honor CSS units. `width="80%"` used to draw an 80-pixel flipbook and `height="50vh"` a 50-pixel one. A value that is not a plain CSS length (number, px, %, em, rem, vw, or vh) now falls back to the default instead of reaching the page's style.
-* FIX: `margin="0"` now gives an edge-to-edge flipbook. A zero margin was silently treated as 1%.
-* FIX: With two continuous (document) viewers on one page, going to a page in one viewer no longer scrolls the other.
-* FIX: The first flip to a new spread renders each page once. It used to start a fresh render of the same pages on every animation frame.
-* FIX: Calling `BwsPdfViewerWP.initViewers()` again (for example after content loads by AJAX) no longer starts a second copy of viewers that are already running.
-* FIX: All toolbar labels, the screen-reader page announcement, the loading text, and the error messages now go through WordPress translation. Download, first page, last page, and the "Jump to" field were English-only.
-* CHANGE: Activating the plugin no longer saves the default settings. Blank admin fields show the default as a placeholder and keep following it if a later release changes it.
+
+## [0.6.0] - 2026-12-11
+
+### Changed
+* The `layout` and `breakpoint` settings are still accepted but have no effect. A flipbook always shows two-page spreads, or one page for a one-page PDF.
+* Activating the plugin no longer saves the default settings. Blank admin fields show the default as a placeholder and keep following it if a later release changes it.
+
+### Removed
+* The `force_native` shortcode attribute is removed. Continuous mode has one viewer, so there is nothing to choose. A shortcode that still has the attribute ignores it.
+
+### Fixed
+* A flipbook now keeps only the 8 most recently viewed pages in memory, drawn to suit the viewer's width. It used to keep every page it had shown, at a fixed size, which on a phone is far larger than the screen.
+* A page that is slow to render no longer appears over the pages you have since moved to.
+* A flipbook now resizes with its container, for example when the window is maximized or a tablet is rotated. It used to keep its first size unless the width crossed the breakpoint, and never resized with a fixed layout. The reading position and toolbar focus are kept.
+* Continuous (document) mode now scrolls in fullscreen. Only the pages on the first screen could be read. The toolbar stays at the top, entering and exiting keep the current page, and the Up, Down, Space, PageUp, and PageDown keys scroll through tall pages.
+* Continuous (document) mode now renders only the pages near the screen and frees the rest. It used to render every page as soon as the document loaded. A jump to a far page (End, Home, the page box) lands at once instead of scrolling there, and no page jump animates when the visitor prefers reduced motion.
+* Continuous mode on phones and tablets now uses the same viewer as desktop, so text can be selected and links followed. It used to draw every page up front as an image and keep them all.
+* Continuous mode pages keep their shape when the window narrows or a phone is rotated. They used to be stretched.
+* The width and height attributes now honor CSS units. `width="80%"` used to draw an 80-pixel flipbook and `height="50vh"` a 50-pixel one. A value that is not a plain CSS length (number, px, %, em, rem, vw, or vh) now falls back to the default instead of reaching the page's style.
+* `margin="0"` now gives an edge-to-edge flipbook. A zero margin was silently treated as 1%.
+* With two continuous (document) viewers on one page, going to a page in one viewer no longer scrolls the other.
+* The first flip to a new spread renders each page once. It used to start a fresh render of the same pages on every animation frame.
+* Calling `BwsPdfViewerWP.initViewers()` again (for example after content loads by AJAX) no longer starts a second copy of viewers that are already running.
+* All toolbar labels, the screen-reader page announcement, the loading text, and the error messages now go through WordPress translation. Download, first page, last page, and the "Jump to" field were English-only.
 
 ## [0.5.2] - 2026-10-30
 * FIX: The Print button now prints the PDF itself. It used to open the browser's print dialog for the entire web page, so the PDF was squeezed onto page one and the site footer printed after it. Works when the PDF is hosted on a different domain than the page.
@@ -124,3 +136,11 @@
 
 ## [1.6.1] - 2022-11-16
 * Original standalone library release
+
+[Unreleased]: https://github.com/davidofchatham/bws-pdf-viewer/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/davidofchatham/bws-pdf-viewer/compare/v0.5.2...v0.6.0
+[0.5.2]: https://github.com/davidofchatham/bws-pdf-viewer/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/davidofchatham/bws-pdf-viewer/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/davidofchatham/bws-pdf-viewer/compare/v0.4.8...v0.5.0
+[0.4.8]: https://github.com/davidofchatham/bws-pdf-viewer/compare/v0.4.7...v0.4.8
+[0.4.7]: https://github.com/davidofchatham/bws-pdf-viewer/releases/tag/v0.4.7

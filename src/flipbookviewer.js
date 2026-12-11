@@ -123,7 +123,7 @@ function setupControls(ctx, viewer) {
     showPages(ctx, viewer);
   }
 
-  // The spread on show, or the one a running flip is turning to. @since Unreleased
+  // The spread on show, or the one a running flip is turning to. @since 0.6.0
   viewer.targetSpread = () => ctx.flipNdx ?? ctx.showNdx;
 
   viewer.flip_forward = () => {

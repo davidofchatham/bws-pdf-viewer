@@ -3,7 +3,7 @@ Contributors:  Charles (theproductiveprogrammer), David Mitchell (Bridge Web Sol
 Tags: pdf, flipbook, page-flip, pdf-viewer, animation, accessibility, wcag, screen-reader
 Requires at least: 6.0
 Tested up to: 7.0
-Stable tag: 0.5.2
+Stable tag: 0.6.0
 Requires PHP: 7.4
 License: MIT
 License URI: https://opensource.org/licenses/MIT
