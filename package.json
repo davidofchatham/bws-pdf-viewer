@@ -9,7 +9,7 @@
     "clean": "npx -y del-cli dist && npx -y make-dir-cli dist",
     "verify": "npm run start && node --test --test-concurrency=1 test/verify-*.js",
     "verify:webkit": "node test/verify-native-memory.js webkit",
-    "lint": "eslint src includes test webpack.config.js eslint.config.js",
+    "lint": "eslint src includes test webpack.config.js eslint.config.js && node scripts/check-json-format.mjs",
     "package": "npm run start && node scripts/package.mjs"
   },
   "repository": {

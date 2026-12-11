@@ -28,7 +28,7 @@ The **authoritative shortcode att list** (names, defaults, sanitizers) is `$defa
 
 ## Build Commands
 
-`npm run start` (production build → `/dist`) · `npm run test` (dev server, live reload) · `npm run clean` (wipe `/dist`) · `npm run verify` (build, then every `test/verify-*.js` browser check; needs system Chrome). Public build/install steps: README § Development / § Installation.
+`npm run start` (production build → `/dist`) · `npm run test` (dev server, live reload) · `npm run clean` (wipe `/dist`) · `npm run verify` (build, then every `test/verify-*.js` browser check; needs system Chrome) · `npm run verify:webkit` (the native memory check in WebKit, opt-in and not in CI; the header of `test/verify-native-memory.js` says how to point it at a WebKit build). Public build/install steps: README § Development / § Installation.
 
 ## Architecture at a glance
 
