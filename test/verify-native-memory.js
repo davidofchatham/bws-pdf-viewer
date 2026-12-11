@@ -4,13 +4,17 @@
  * scrolls in fullscreen (V22, #30).
  *
  *   npm run start && node test/verify-native-memory.js
+ *   npm run start && npm run verify:webkit   (Playwright's WebKit: no scroll anchoring, as Safari)
+ *
+ * WebKit needs the build Playwright expects (`npx playwright-core install webkit`),
+ * or WEBKIT_PATH set to another installed Playwright.exe / MiniBrowser.
  *
  * Needs no server: playwright routes serve the repo and a generated 40-page PDF.
  */
 const { Buffer } = require('buffer');
 const fs = require('fs');
 const path = require('path');
-const { chromium } = require('playwright-core');
+const { chromium, webkit } = require('playwright-core');
 
 const ROOT = path.join(__dirname, '..');
 const BASE = 'http://verify.test';
@@ -98,7 +102,12 @@ async function readThrough(page, name, to) {
     await page.$eval(box(n), (e) => e.scrollIntoView());
     await page.waitForTimeout(100);
   }
+  // Pages above the reader unload without moving what is on screen. Chrome's
+  // scroll anchoring hides a shift; WebKit does not.
+  const pinned = await pageTop(page, to);
   await page.waitForTimeout(1500);
+  const settled = await pageTop(page, to);
+  check(Math.abs(settled - pinned) <= 1, `${name}: page ${to} top ${pinned} -> ${settled}px`);
 
   const held = await canvases(page);
   check(held <= MAX_CANVASES, `${name}: ${held} canvases at page ${to}`);
@@ -282,7 +291,9 @@ async function fullscreen(browser, name, viewport) {
 }
 
 async function main() {
-  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const browser = process.argv[2] === 'webkit'
+    ? await webkit.launch({ headless: true, executablePath: process.env.WEBKIT_PATH })
+    : await chromium.launch({ channel: 'chrome', headless: true });
   await desktop(browser);
   await tallPages(browser);
   await phone(browser);
