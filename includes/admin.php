@@ -343,7 +343,7 @@ class BWS_PDF_Viewer_Admin {
                     <code>[bws_pdf]https://example.com/document.pdf[/bws_pdf]</code><br>
                     <br>
                     <strong><?php _e('Example with parameters:', 'bws-pdf-viewer'); ?></strong><br>
-                    <code>[bws_pdf width="800px" height="600px" layout="double"]https://example.com/document.pdf[/bws_pdf]</code><br>
+                    <code>[bws_pdf width="800px" height="600px"]https://example.com/document.pdf[/bws_pdf]</code><br>
                     <br>
                     <strong><?php _e('Available parameters:', 'bws-pdf-viewer'); ?></strong><br>
                     <ul style="list-style: disc; margin-left: 20px;">
@@ -351,10 +351,10 @@ class BWS_PDF_Viewer_Admin {
                         <li><code>height</code> - Height (default: auto)</li>
                         <li><code>background_color</code> - Background around pages (hex or "transparent"; default transparent)</li>
                         <li><code>box_color</code> - Fill behind each page (hex or "transparent"; default transparent)</li>
-                        <li><code>layout</code> - auto, single, or double</li>
+                        <li><code>layout</code> - No effect at present</li>
                         <li><code>book_layout</code> - traditional or spread</li>
                         <li><code>view_mode</code> - document (continuous) or flipbook</li>
-                        <li><code>breakpoint</code> - Container width breakpoint (px)</li>
+                        <li><code>breakpoint</code> - No effect at present</li>
                         <li><code>enable_animations</code> - true or false</li>
                     </ul>
                     <p><em>Note: The PDF URL is placed between the opening and closing shortcode tags.</em></p>
@@ -446,7 +446,7 @@ class BWS_PDF_Viewer_Admin {
             <option value="single" <?php selected($value, 'single'); ?>><?php _e('Single Page', 'bws-pdf-viewer'); ?></option>
             <option value="double" <?php selected($value, 'double'); ?>><?php _e('Double Page Spread', 'bws-pdf-viewer'); ?></option>
         </select>
-        <p class="description"><?php _e('Page layout mode. Auto switches based on container width.', 'bws-pdf-viewer'); ?></p>
+        <p class="description"><?php _e('Has no effect at present. A flipbook shows two-page spreads sized to its container.', 'bws-pdf-viewer'); ?></p>
         <?php
     }
 
@@ -483,7 +483,7 @@ class BWS_PDF_Viewer_Admin {
         $value = isset($options['breakpoint']) ? $options['breakpoint'] : '';
         ?>
         <input type="number" name="bws_pdf_viewer_options[breakpoint]" value="<?php echo esc_attr($value); ?>" placeholder="768" min="0" step="1">
-        <p class="description"><?php _e('Container width (in pixels) below which to switch to single page layout when layout is "auto". Leave blank for the default (768px).', 'bws-pdf-viewer'); ?></p>
+        <p class="description"><?php _e('Has no effect at present.', 'bws-pdf-viewer'); ?></p>
         <?php
     }
 

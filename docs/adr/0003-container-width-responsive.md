@@ -11,13 +11,10 @@ the same breakpoint decision regardless of its actual box.
 
 ## Decision
 
-Drive single-vs-double layout from the **container's** measured width via
-`ResizeObserver`, not the viewport. `≥ breakpoint` (default 768px) → spread;
-`< breakpoint` → single. Each instance adapts independently.
+Size each flipbook from its **container's** measured width via `ResizeObserver`, not the viewport. Each instance adapts independently. V3 owns the rebuild rule. The 768px single-vs-spread breakpoint first decided here no longer applies.
 
 ## Consequences
 
 - `setupResponsiveBehavior()` observes each container.
-- Two viewers on the same page can show different arrangements simultaneously.
-- The arrangement decision is available for the native/image engines now;
-  flipbook arrangement is limited by the library (always a spread — see V24).
+- Two viewers on the same page can be different sizes simultaneously.
+- Flipbook arrangement is limited by the library (always a spread — see V24).

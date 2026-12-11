@@ -145,6 +145,10 @@
         resetRovingTabindex();
         // Expose so the counter/disabled-state updater can re-anchor the tab stop.
         controlsDiv._resetRovingTabindex = resetRovingTabindex;
+        controlsDiv._focusControl = function(el) {
+            const list = items();
+            focusAt(list, list.indexOf(el));
+        };
 
         function focusAt(list, idx) {
             // Skip disabled controls when arrowing so focus never lands on one.
@@ -299,20 +303,10 @@
                 return;
             }
 
-            // T024: Single-page PDF in flipbook mode — force single layout so the page
-            // is centred and fills the full canvas width (FR-002).
-            let effectiveLayout = config.layout;
             let useTraditionalLayout = config.bookLayout === 'traditional';
 
             if (!config.singlepage && bookObj.numPages() === 1) {
-                effectiveLayout = 'single';
                 useTraditionalLayout = false; // skip blank-right-page wrapping for 1-page books
-            }
-
-            // Resolve auto layout based on current container width
-            const containerWidth = container.offsetWidth;
-            if (effectiveLayout === 'auto') {
-                effectiveLayout = containerWidth >= config.breakpoint ? 'double' : 'single';
             }
 
             // Wrap book for traditional layout (page 1 alone as cover)
@@ -364,7 +358,6 @@
                 viewer:            null, // filled in after flipbook.init() succeeds
                 container:         container,
                 config:            config,
-                layout:            effectiveLayout,
                 dimensions:        dimensions,
                 bookWrapper:       bookWrapper,
                 shouldAnimate:     shouldAnimate,
@@ -401,7 +394,8 @@
                     addNavigationControls(viewerData);
                 }
 
-                setupResponsiveBehavior(containerId, viewerData, viewerOpts);
+                viewerData.builtWidth = container.offsetWidth;
+                setupResponsiveBehavior(viewerData, viewerOpts);
                 if (config.singlepage) setupContinuousFullscreen(viewerData);
             });
 
@@ -879,33 +873,23 @@
     // -------------------------------------------------------------------------
 
     /**
-     * Watch the container with ResizeObserver and reinitialise the viewer canvas
-     * if the layout (single ↔ double page spread) needs to change.
+     * Rebuild the flipbook when its container width changes (V3) and on
+     * entering or leaving fullscreen (V22).
      *
-     * Flipbook mode with layout='auto' only. Document mode is
-     * skipped: its canvases reflow via CSS max-width:100%, and reinitViewer's
-     * single-canvas teardown cannot clean up its many page containers/observers.
+     * Flipbook mode only. Document mode is skipped: its canvases reflow via CSS
+     * max-width:100%, and reinitViewer's single-canvas teardown cannot clean up
+     * its many page containers and observers.
      *
-     * @param {string} containerId
      * @param {Object} viewerData
      * @param {Object} initialOpts  Original viewerOpts used during first init.
      */
-    function setupResponsiveBehavior(containerId, viewerData, initialOpts) {
+    function setupResponsiveBehavior(viewerData, initialOpts) {
         const { container, config } = viewerData;
 
-        // Reinit is a flipbook-only concern: it swaps the single <canvas>'s dimensions
-        // when the single↔double spread layout changes. Document mode
-        // reflows via CSS (max-width: 100%) and its scroll-based viewer renders
-        // many page containers plus IntersectionObservers that reinitViewer's single-canvas
-        // teardown does not clean up — so never reinit it.
         if (config.singlepage) return;
 
-        // V22: relayout the flipbook when entering/exiting fullscreen so the canvas
-        // rescales to the fullscreen dimensions instead of keeping its pre-fullscreen
-        // pixel size stuck top-left (B10). Attached for BOTH auto and fixed layouts —
-        // fixed layouts don't reflow on width via the ResizeObserver below, but the
-        // canvas still must rescale to the fullscreen size. Document mode is exempt
-        // (returned above): it reflows via CSS max-width:100%.
+        // V22: without this the canvas keeps its pre-fullscreen pixel size,
+        // stuck top-left (B10).
         // Track whether THIS container is the fullscreen element across events.
         // document.fullscreenElement is page-global, so on an exit event it is null
         // regardless of which viewer just exited; without a local flag we cannot
@@ -929,11 +913,7 @@
             requestAnimationFrame(function() {
                 requestAnimationFrame(function() {
                     if (viewerData.reiniting) return;
-                    const width = container.offsetWidth;
-                    const targetLayout = (config.layout === 'auto')
-                        ? (width >= config.breakpoint ? 'double' : 'single')
-                        : viewerData.layout;
-                    reinitViewer(containerId, viewerData, targetLayout, initialOpts);
+                    reinitViewer(viewerData, initialOpts);
                 });
             });
         };
@@ -944,29 +924,24 @@
             document.removeEventListener('webkitfullscreenchange', onFullscreenRelayout);
         };
 
-        if (config.layout !== 'auto') return; // fixed layout — no single↔double observer
-
         if (typeof ResizeObserver === 'undefined') {
-            console.warn('ResizeObserver not supported — responsive layout adaptation disabled');
+            console.warn('ResizeObserver not supported — resize adaptation disabled');
             return;
         }
 
         let debounceTimer = null;
 
-        const observer = new ResizeObserver(function(entries) {
-            for (const entry of entries) {
-                const containerWidth = entry.contentRect.width;
-                const newLayout = containerWidth >= config.breakpoint ? 'double' : 'single';
-
-                if (newLayout === viewerData.layout) continue; // no change needed
-
-                // Debounce to avoid excessive reinits during drag-resize
-                clearTimeout(debounceTimer);
-                debounceTimer = setTimeout(function() {
-                    if (viewerData.reiniting) return;
-                    reinitViewer(containerId, viewerData, newLayout, initialOpts);
-                }, 150);
-            }
+        const observer = new ResizeObserver(function() {
+            // Debounce to avoid excessive reinits during drag-resize
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(function() {
+                const width = container.offsetWidth;
+                // Width 0 is a hidden container; fullscreen has its own rebuild.
+                if (!width || isFullscreen(container) || viewerData.reiniting) return;
+                // Wider than a scrollbar, so one appearing cannot loop rebuilds.
+                if (Math.abs(width - viewerData.builtWidth) <= 20) return;
+                reinitViewer(viewerData, initialOpts);
+            }, 150);
         });
 
         observer.observe(container);
@@ -975,23 +950,25 @@
 
     /**
      * Tear down the existing flipbook canvas and controls, then reinitialise
-     * with updated dimensions for the new layout.
+     * at the container's current size.
      *
      * Keyboard, focus, and resize listeners are NOT re-attached — they read
      * viewerData.viewer dynamically and survive reinit automatically (T022).
      *
-     * @param {string} containerId
      * @param {Object} viewerData
-     * @param {string} newLayout   'single' or 'double'
      * @param {Object} baseOpts    Original viewer options to clone and update.
      */
-    function reinitViewer(containerId, viewerData, newLayout, baseOpts) {
-        const { container, config } = viewerData;
+    function reinitViewer(viewerData, baseOpts) {
+        const { container, config, bookWrapper } = viewerData;
         viewerData.reiniting = true;
 
-        // T026: capture current page BEFORE teardown so we can restore reading
-        // position on the new viewer instance (FR-011, research D8).
-        const savedPage = (viewerData.viewer && viewerData.viewer.currentPage) || 1;
+        // T026: capture the spread BEFORE teardown to restore the reading position
+        // (FR-011). Asked of the viewer, since currentPage is only tracked while
+        // there is a toolbar and lags during a flip.
+        const oldViewer = viewerData.viewer;
+        const spread = oldViewer ? oldViewer.targetSpread() : 0;
+        // A flip still running on the old canvas must not report its page.
+        if (oldViewer) oldViewer.removeAllListeners();
 
         // Remove existing canvas (flipbook renders into a <canvas> element)
         const oldCanvas = container.querySelector('canvas');
@@ -1002,7 +979,10 @@
         // room for the toolbar (it's a flex-column sibling of the canvas; the new
         // bar isn't in the DOM yet when dimensions are computed below).
         const oldControls = container.querySelector('.bws-pdf-viewer-controls');
+        // A keyboard user keeps their place on the toolbar across the rebuild.
+        let focused = null;
         if (oldControls) {
+            if (oldControls.contains(document.activeElement)) focused = document.activeElement.classList[0];
             viewerData.toolbarHeight = oldControls.offsetHeight || viewerData.toolbarHeight || 0;
             if (typeof oldControls._teardown === 'function') oldControls._teardown();
             oldControls.remove();
@@ -1019,16 +999,15 @@
             container.appendChild(loader);
         }
 
-        // Recalculate dimensions for the new layout (V22: reserve the captured
-        // toolbar height so the fullscreen canvas leaves room for the docked bar).
-        const newDimensions = calculateDimensions(container, config, viewerData.bookWrapper, viewerData.toolbarHeight, viewerData.pageAspect);
+        // V22: reserve the captured toolbar height so the fullscreen canvas leaves
+        // room for the docked bar.
+        const newDimensions = calculateDimensions(container, config, bookWrapper, viewerData.toolbarHeight, viewerData.pageAspect);
 
         const newOpts = Object.assign({}, baseOpts, {
             width:  newDimensions.width,
             height: newDimensions.height,
         });
 
-        viewerData.layout     = newLayout;
         viewerData.dimensions = newDimensions;
 
         startViewer(viewerData, newOpts, function(err, newViewer) {
@@ -1047,10 +1026,17 @@
                 addNavigationControls(viewerData);
             }
 
-            // T026: restore reading position on the new viewer instance.
-            if (savedPage > 1 && newViewer && newViewer.goToPage) {
-                newViewer.goToPage(savedPage);
+            viewerData.builtWidth = container.offsetWidth;
+
+            // T026: restore the reading position, by either real page of the spread.
+            if (spread > 0) {
+                newViewer.goToPage(bookWrapper.slotToPage(spread * 2 + 1) || bookWrapper.slotToPage(spread * 2));
             }
+
+            // Last, so the page's disabled states are already applied.
+            const bar = focused && container.querySelector('.bws-pdf-viewer-controls');
+            const control = bar && bar.querySelector('.' + focused);
+            if (control) bar._focusControl(control);
         });
     }
 
@@ -1531,14 +1517,11 @@
         const inFullscreen = isFullscreen(container);
 
         // Aspect of the on-canvas content. CRITICAL (B17): the flipbook LIBRARY always
-        // renders a TWO-page spread — the 'single'/'double' layout value is used only by
-        // this dimension calc and the responsive ResizeObserver, NOT by the renderer,
-        // which has no one-page-at-a-time mode. So the canvas is always a spread box
-        // (pg.width*2, matching flipbookviewer.js calcLayoutParameters) EXCEPT a genuine
-        // single-page book (numPages===1), which is forced to 'single' with the
-        // traditional wrapper OFF and draws one page. Keying pagesAcross off `layout`
-        // instead sized a tall single-page canvas for a wide spread just under the
-        // breakpoint → the spread letterboxed with large vertical dead space.
+        // renders a TWO-page spread and has no one-page-at-a-time mode, whatever the
+        // `layout` att says. So the canvas is always a spread box (pg.width*2,
+        // matching flipbookviewer.js calcLayoutParameters) EXCEPT a genuine
+        // single-page book (numPages===1), which has the traditional wrapper OFF and
+        // draws one page.
         const singlePageBook = bookObj && typeof bookObj.numPages === 'function' &&
                                bookObj.numPages() === 1;
         function contentHeightForWidth(w) {

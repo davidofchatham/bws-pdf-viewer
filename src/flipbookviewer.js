@@ -123,6 +123,9 @@ function setupControls(ctx, viewer) {
     showPages(ctx, viewer);
   }
 
+  // The spread on show, or the one a running flip is turning to. @since Unreleased
+  viewer.targetSpread = () => ctx.flipNdx ?? ctx.showNdx;
+
   viewer.flip_forward = () => {
     if(ctx.flipNdx || ctx.flipNdx === 0) return;
     // Block at the last spread — guard on spread count, not raw pages, so a plain

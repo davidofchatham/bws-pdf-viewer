@@ -219,6 +219,8 @@ via CSS. True reflow at rung (a) means re-running the scale, walking loaded
 containers, cancelling builders, re-rendering canvas + layers. At rung (b) it
 is the same walk but each step is `pageView.update({scale, drawingDelay})`.
 
+The plugin has since removed its breakpoint comparison (V3); the code quoted below is historical.
+
 **Spread↔single auto-switch: none, at any rung — verified.** `spreadMode` only
 changes when its setter is assigned (`pdf_viewer.mjs`, `_updateSpreadMode`);
 nothing reads container width to pick a spread mode. The `page-width` preset

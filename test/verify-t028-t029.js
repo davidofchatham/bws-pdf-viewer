@@ -1,16 +1,13 @@
 'use strict';
 /**
- * Automated verification for tasks T028 (two viewers, independent layout)
+ * Automated verification for tasks T028 (each viewer follows its container width)
  * and T029 (error state for invalid PDF URL).
  *
- * Usage (from repo root):
- *   npm i -D playwright-core        # once; drives installed system Chrome, no browser download
  *   node test/verify-t028-t029.js
  *
- * Exits 0 when all checks pass; screenshots written to test/screenshots/.
+ * Exits 0 when all checks pass; writes screenshots to test/screenshots/.
  */
 const { chromium } = require('playwright-core');
-
 const serve = require('./serve');
 
 async function main() {
@@ -20,7 +17,7 @@ async function main() {
   const fail = (m) => results.push(['FAIL', m]);
   const pass = (m) => results.push(['PASS', m]);
 
-  // ---------- T028: two viewers, independent layout ----------
+  // ---------- T028: each canvas follows its own container width (V3) ----------
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
     const errors = [];
@@ -33,47 +30,88 @@ async function main() {
     page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon.ico')) errors.push(`HTTP ${r.status()}: ${r.url()}`); });
 
     await page.goto(BASE + '/test/harness-t028.html', { waitUntil: 'load' });
-    try {
-      await page.waitForSelector('#bws-pdf-a canvas', { timeout: 15000 });
-      await page.waitForSelector('#bws-pdf-b canvas', { timeout: 15000 });
-      pass('T028: both viewers rendered a canvas');
-    } catch (e) {
-      fail('T028: canvas missing: ' + e.message);
-    }
+    await page.waitForSelector('#bws-pdf-a canvas', { timeout: 15000 });
+    await page.waitForSelector('#bws-pdf-b canvas', { timeout: 15000 });
     await page.waitForTimeout(1500); // let both settle
 
-    const info = await page.evaluate(() => {
-      const grab = (id) => {
-        const c = document.querySelector('#' + id + ' canvas');
-        const controls = document.querySelector('#' + id + ' .bws-pdf-viewer-controls');
-        const loading = document.querySelector('#' + id + ' .bws-pdf-viewer-loading');
-        return {
-          canvas: c ? { w: c.width, h: c.height, cssW: c.clientWidth } : null,
-          hasControls: !!controls,
-          controlButtons: controls ? controls.querySelectorAll('button').length : 0,
-          counterText: controls?.querySelector('.bws-pdf-page-info, .bws-pdf-counter, [class*="page"]')?.textContent
-            ?? controls?.textContent ?? null,
-          loadingGone: !loading,
-        };
-      };
-      return { a: grab('bws-pdf-a'), b: grab('bws-pdf-b') };
-    });
+    const canvasWidth = (id) => page.evaluate((i) => parseInt(document.querySelector('#' + i + ' canvas').style.width, 10), id);
+    const pixels = (id) => page.evaluate((i) => document.querySelector('#' + i + ' canvas').toDataURL(), id);
+    const resize = async (sel, px) => {
+      await page.evaluate(([s, w]) => { document.querySelector(s).style.width = w + 'px'; }, [sel, px]);
+      await page.waitForTimeout(600); // debounce plus rebuild
+    };
+    const expectWidth = async (id, px, what) => {
+      const got = await canvasWidth(id);
+      if (Math.abs(got - px) <= 1) pass(`T028: ${what} (canvas ${got}px)`);
+      else fail(`T028: ${what}: canvas ${got}px, expected ${px}px`);
+    };
 
-    if (info.a.canvas && info.b.canvas) {
-      const ra = info.a.canvas.w / info.a.canvas.h;
-      const rb = info.b.canvas.w / info.b.canvas.h;
-      // Each fills its own column, and both keep the spread shape (V24).
-      const sizes = `widths ${info.a.canvas.cssW}/${info.b.canvas.cssW}, ratios ${ra.toFixed(2)}/${rb.toFixed(2)}`;
-      if (info.a.canvas.cssW > info.b.canvas.cssW * 1.4 && Math.abs(ra - rb) < 0.05) pass(`T028: sized independently (${sizes})`);
-      else fail(`T028: NOT sized independently (${sizes})`);
-    }
-    if (info.a.hasControls && info.b.hasControls) pass(`T028: controls present on both (buttons: ${info.a.controlButtons}/${info.b.controlButtons})`);
-    else fail(`T028: controls missing (a: ${info.a.hasControls}, b: ${info.b.hasControls})`);
-    if (info.a.loadingGone && info.b.loadingGone) pass('T028: loading indicators removed');
-    else fail('T028: loading indicator still present');
+    await expectWidth('bws-pdf-a', 1000, 'auto viewer fills its container');
+    await expectWidth('bws-pdf-b', 400, 'fixed-layout viewer fills its container');
+
+    // Growth and shrink that stay on one side of the 768px breakpoint.
+    await resize('.col-narrow', 700);
+    await expectWidth('bws-pdf-b', 700, 'fixed-layout viewer grows');
+    await expectWidth('bws-pdf-a', 1000, 'the other viewer is left alone');
+    await resize('.col-wide', 800);
+    await expectWidth('bws-pdf-a', 800, 'auto viewer shrinks');
+    await resize('.col-wide', 950);
+    await expectWidth('bws-pdf-a', 950, 'auto viewer grows');
+
+    // A change no wider than a scrollbar does not rebuild.
+    await page.evaluate(() => { window.__canvas = document.querySelector('#bws-pdf-a canvas'); });
+    await resize('.col-wide', 933);
+    if (await page.evaluate(() => window.__canvas === document.querySelector('#bws-pdf-a canvas'))) pass('T028: 17px change keeps the canvas');
+    else fail('T028: 17px change rebuilt the viewer');
+
+    // Resize during a flip: the reader lands on the destination spread.
+    const counter = () => page.evaluate(() => document.querySelector('#bws-pdf-a .bws-pdf-viewer-page-counter').textContent);
+    await page.click('#bws-pdf-a .bws-pdf-next');
+    await resize('.col-wide', 700);
+    await page.waitForTimeout(1000); // outlast the interrupted flip
+    const after = await counter();
+    if (/2.3/.test(after)) pass(`T028: resize mid-flip lands on the destination (${after})`);
+    else fail(`T028: resize mid-flip lost the page (${after})`);
+
+    // Without a toolbar the spread survives a rebuild too.
+    await page.focus('#bws-pdf-b');
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(1600);
+    const before = await pixels('bws-pdf-b');
+    await resize('.col-narrow', 500);
+    await resize('.col-narrow', 700);
+    if (await pixels('bws-pdf-b') === before) pass('T028: viewer with no toolbar keeps its spread');
+    else fail('T028: viewer with no toolbar lost its spread');
+
+    // Neither hiding the container nor a height change rebuilds.
+    const mark = () => page.evaluate(() => { window.__canvas = document.querySelector('#bws-pdf-a canvas'); });
+    const same = () => page.evaluate(() => window.__canvas === document.querySelector('#bws-pdf-a canvas'));
+    await mark();
+    await page.evaluate(() => { document.querySelector('.col-wide').style.display = 'none'; });
+    await page.waitForTimeout(600);
+    await page.evaluate(() => { document.querySelector('.col-wide').style.display = ''; });
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await page.waitForTimeout(600);
+    if (await same()) pass('T028: hiding and a height change keep the canvas');
+    else fail('T028: hiding or a height change rebuilt the viewer');
+
+    // Toolbar focus survives a rebuild, and stays the tab stop.
+    await page.focus('#bws-pdf-a .bws-pdf-next');
+    await resize('.col-wide', 900);
+    const focus = await page.evaluate(() => [document.activeElement.className, document.activeElement.getAttribute('tabindex')]);
+    if (focus[0] === 'bws-pdf-next' && focus[1] === '0') pass('T028: toolbar focus survives a rebuild');
+    else fail(`T028: toolbar focus lost: ${JSON.stringify(focus)}`);
+
+    // Fullscreen still has its own rebuild, both ways.
+    await page.click('#bws-pdf-a .bws-pdf-fullscreen');
+    await page.waitForTimeout(800);
+    await expectWidth('bws-pdf-a', await page.evaluate(() => window.innerWidth), 'fullscreen fills the screen');
+    await page.evaluate(() => document.exitFullscreen());
+    await page.waitForTimeout(800);
+    await expectWidth('bws-pdf-a', 900, 'leaving fullscreen returns to the container');
+
     if (errors.length === 0) pass('T028: zero JS console errors');
     else fail('T028: JS errors: ' + JSON.stringify(errors));
-    console.log('T028 counters:', JSON.stringify({ a: info.a.counterText, b: info.b.counterText }));
 
     await page.screenshot({ path: __dirname + '/screenshots/t028.png', fullPage: true });
     await page.close();

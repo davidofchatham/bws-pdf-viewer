@@ -280,7 +280,7 @@ async function main() {
   else fail('US4: no text-layer spans — builder swap may be broken');
 
   // ---------- Reinit page preservation ----------
-  // Jump the narrow flipbook to page 3, resize wide->narrow crossing the breakpoint,
+  // Jump the narrow flipbook to page 3, narrow the window so the viewer rebuilds,
   // and confirm the reinitialised viewer restores near that page.
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.waitForTimeout(300);
@@ -292,7 +292,7 @@ async function main() {
   await page.waitForTimeout(1200); // debounced reinit (150ms) + render
   const preserved = await page.$eval('#bws-pdf-narrow', (c) =>
     window.BwsPdfViewerWP.activeViewers.get(c.id)?.viewer?.currentPage);
-  if (rjump && Number(preserved) >= 3) pass(`reinit: page preserved across layout change (landed ${preserved})`);
+  if (rjump && Number(preserved) >= 3) pass(`reinit: page preserved across a rebuild (landed ${preserved})`);
   else fail(`reinit: page not preserved (jumped to 4, landed ${preserved})`);
 
   // ---------- Spread-layout goToPage lands on the correct spread (V28/V33) ----------

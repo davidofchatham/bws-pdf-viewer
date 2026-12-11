@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>T028 harness — two viewers, independent layout</title>
+<title>T028 harness — each viewer follows its container width</title>
 <link rel="stylesheet" href="/includes/bws-pdf-viewer.css">
 <style>
   body { width: 1000px; margin: 0 auto; }
@@ -21,7 +21,7 @@
 
   <div class="col-narrow">
     <div id="bws-pdf-b" class="bws-pdf-viewer-container" style="width: 100%;"
-      data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"auto","bookLayout":"traditional","width":"100%","height":"auto","backgroundColor":"#353535","boxColor":"#353535","boxBorder":0,"margin":0.5,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
+      data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"single","bookLayout":"traditional","width":"100%","height":"auto","backgroundColor":"#353535","boxColor":"#353535","boxBorder":0,"margin":0.5,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":false,"showFullscreen":true,"showPrint":true}'>
       <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
     </div>
   </div>

@@ -59,7 +59,7 @@ class BWS_PDF_Viewer {
         'layout'                  => 'auto',        // auto, single, double
         'book_layout'             => 'traditional', // traditional (page 1 alone), spread (start with 1-2)
         'view_mode'               => 'document',    // document | flipbook
-        'breakpoint'              => 768,           // px for container-based layout switching
+        'breakpoint'              => 768,           // px; no effect at present
         'enable_animations'       => true,          // respect prefers-reduced-motion
         'show_controls'           => true,          // show navigation controls toolbar
         'show_fullscreen'         => true,          // show fullscreen toggle button

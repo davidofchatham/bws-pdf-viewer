@@ -34,8 +34,7 @@ by short name (`I.native`, `I.wp`, …).
 - **V1. Two modes, one router.** `src/index.js` selects nativePageViewer (opts.singlepage) / flipbookViewer (else). Cites I.index.
 - **V2. [retired] Device detection.** Every device gets the same viewer for a given mode (V1).
   _Rejected:_ a separate image viewer for phones: it rasterized every page up front, never freed them, and had no text layer.
-- **V3. Container-width layout, not viewport.** ResizeObserver drives single-vs-double; ≥breakpoint
-  (768) → spread, < → single. Each instance independent. Cites I.wp, ADR-0003.
+- **V3. Container width, not viewport, sizes the flipbook.** A ResizeObserver on each container rebuilds its flipbook when the width moves more than 20px from the width of the last build, which is wider than a scrollbar, so one appearing cannot loop. Width 0 (hidden) and fullscreen (V22) are ignored; height alone triggers nothing. A rebuild returns to the spread on show, or the one a running flip is turning to. Each instance independent. Cites I.wp, ADR-0003. _Rejected:_ rebuilding only when the width crosses `breakpoint`. The single/double word never reaches the renderer (V24), so a container could grow or shrink without the canvas following.
 - **V4. Reduced-motion kills flip/slide.** `prefers-reduced-motion: reduce` ⇒ shouldAnimate=false;
   fade/instant only. Cites I.wp, I.flip.
 - **V5. Config precedence honored 3-tier.** defaults→admin option→shortcode; att wins per-key;
@@ -56,8 +55,8 @@ by short name (`I.native`, `I.wp`, …).
   (`singlepage` legacy alias for `document`). NONE is cemented — any may be renamed/removed/
   repurposed before 1.0 when justified. On change: sweep the portal's shortcodes, fix usages,
   changelog it. Before a 1.0 freeze, review the WHOLE att surface for vestigial/misleading
-  controls. Known vestigial: `layout` (auto/single/double) does nothing in the flipbook renderer
-  (which only draws spreads — V24/B17) and is dead in document mode; KEPT for now as the anchor for
+  controls. Known vestigial: `layout` (auto/single/double) and `breakpoint` are accepted and do
+  nothing (the flipbook only draws spreads — V24/B17); `layout` KEPT for now as the anchor for
   the planned true single-page-flipbook feature (issue #1, FW-5), NOT because it currently works. Cites
   I.php,I.admin.
   _Rejected:_ freezing atts for back-compat. That carried a public-1.0 discipline onto a pre-1.0
@@ -103,7 +102,7 @@ by short name (`I.native`, `I.wp`, …).
 - **V17. Event listeners cleaned on reinit.** responsive rebuild MUST NOT leak fullscreen/other
   listeners; remove before re-adding (see B2). Toolbar survives rebuild, current page preserved. Cites I.wp,I.controls.
 - **V18. Document mode does not reinit on responsive resize.** native/document mode skips the
-  single↔double rebuild path (that's flipbook-only) (see B3). Cites I.wp.
+  resize rebuild path (that's flipbook-only) (see B3). Cites I.wp.
 - **V19. URL-load failure shows inline error + link.** network/404/timeout → inline message +
   direct new-tab link; container MUST NOT collapse. Cites I.wp.
 - **V21. Lone flipbook page centers, fills width.** when exactly one of {left,right} is a REAL page
@@ -148,7 +147,7 @@ by short name (`I.native`, `I.wp`, …).
   that caps the spread width on wide containers. CRITICAL (B17): `pagesAcross` keys off
   `bookObj.numPages()===1` (genuine single-page book → 1), NOT the `single`/`double` `layout` string.
   The flipbook LIBRARY always renders a 2-page spread — it has no one-page-at-a-time mode; the layout
-  string drives only this calc + the ResizeObserver, never the renderer. Keying `pagesAcross` off
+  string drives nothing. Keying `pagesAcross` off
   `layout` sized a TALL single-page canvas for the wide spread the library actually draws whenever the
   container fell just under the breakpoint (auto→'single'), letterboxing the spread with large vertical
   dead space. So a multi-page book is ALWAYS a spread box (pagesAcross=2, matches `calcLayoutParameters`

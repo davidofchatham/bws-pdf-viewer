@@ -54,8 +54,7 @@ sanitizers — is `$default_options` / `shortcode_atts()` in `bws-pdf-viewer.php
 This section only covers the behavior an attribute name alone won't tell you:
 
 - **`view_mode`** — `document` (default) or `flipbook`. `document` renders scrollable pages, with text selection and links, on every device. `singlepage` is a legacy alias for `document`.
-- **`layout`** — `auto` switches single/double by container width; `single`/`double`
-  pin it. `breakpoint` (px) is the `auto` switch point and is ignored otherwise.
+- **`layout`** and **`breakpoint`** are accepted but have no effect. A flipbook shows two-page spreads (one page for a one-page PDF) sized to its container.
 - **`book_layout`** — `traditional` shows page 1 alone as a cover (then 2-3, 4-5, …);
   `spread` starts at 1-2.
 - **`show_controls`** gates the whole toolbar; **`show_fullscreen`** / **`show_print`**
@@ -64,14 +63,14 @@ This section only covers the behavior an attribute name alone won't tell you:
 ## Examples
 
 ```
-# Narrow column, always single page
-[bws_pdf width="400px" layout="single"]https://example.com/doc.pdf[/bws_pdf]
+# Narrow column
+[bws_pdf width="400px"]https://example.com/doc.pdf[/bws_pdf]
 
 # Animated flipbook, custom styling
 [bws_pdf view_mode="flipbook" width="900px" height="700px" box_color="#ffffff" box_border="1"]https://example.com/doc.pdf[/bws_pdf]
 
 # Traditional book starting with a cover
-[bws_pdf book_layout="traditional" layout="double"]https://example.com/book.pdf[/bws_pdf]
+[bws_pdf book_layout="traditional"]https://example.com/book.pdf[/bws_pdf]
 
 # No toolbar
 [bws_pdf show_controls="false"]https://example.com/doc.pdf[/bws_pdf]
@@ -100,9 +99,9 @@ screen readers on navigation.
 
 This plugin uses **ResizeObserver** to detect actual container width, not viewport width:
 
-- Flipbook in a 300px sidebar shows single pages
-- Flipbook in a 1000px main content area shows double pages
-- Both can be on the same page, each with its own layout
+- A flipbook in a 300px sidebar is drawn 300px wide
+- A flipbook in a 1000px main content area is drawn 1000px wide
+- Both can be on the same page, and each follows its own container when it is resized
 - Works with any WordPress theme or page builder
 
 ## Admin Settings
@@ -125,10 +124,9 @@ them per instance. Asset URLs are generated per current domain (multi-domain saf
 - Check browser console for errors
 - Ensure PDF is not blocked by CORS (must be same-origin or allow cross-origin)
 
-**Layout not responsive:**
+**Viewer not resizing:**
 - Verify container has explicit width
 - Check if ResizeObserver is supported in browser
-- Try setting explicit `layout` parameter instead of `auto`
 
 **Animations not working:**
 - Check if `enable_animations="true"`
