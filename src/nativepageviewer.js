@@ -47,7 +47,6 @@ class NativePageViewer extends EventEmitter {
     super();
     this.currentPage = 1;
     this.page_count = 0;
-    this.loadedPages = new Set();
     this.pageContainers = [];
   }
 
@@ -230,38 +229,56 @@ function setupIntersectionObserver(ctx, viewer) {
   });
 
   ctx.pageContainers.forEach(container => observer.observe(container));
-  ctx.observer = observer;
 }
 
 /**
  * Track the current page (V13). The observer reports only changes, so keep the
  * set of pages in the band: one that never left it is not reported again.
+ * At the end of the document the last page cannot reach the band.
  */
 function setupPageTracking(ctx, viewer) {
   const inBand = new Set();
-  const trackObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      const pageNum = parseInt(entry.target.dataset.pageNumber);
-      if (entry.isIntersecting) inBand.add(pageNum);
-      else inBand.delete(pageNum);
-    });
+  const inFull = new Set(); // of the first and last pages only
+  const pageOf = entry => parseInt(entry.target.dataset.pageNumber);
 
+  const update = () => {
+    // The end: the last page is all in view and the first is not.
+    const atEnd = inFull.has(viewer.page_count) && !inFull.has(1);
     // The lowest page in the band holds all of it but the previous page's tail.
     // Between two pages the band is empty and the current page stands.
-    if (!inBand.size) return;
-    const pageNum = Math.max(...inBand);
+    if (!atEnd && !inBand.size) return;
+    const pageNum = atEnd ? viewer.page_count : Math.max(...inBand);
     if (viewer.currentPage !== pageNum) {
       viewer.currentPage = pageNum;
       viewer.emit('seen', pageNum);
       cleanupDistantPages(ctx, viewer);
     }
+  };
+
+  const bandObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) inBand.add(pageOf(entry));
+      else inBand.delete(pageOf(entry));
+    });
+    update();
   }, {
     root: null,
     rootMargin: '0px 0px -90% 0px',
   });
+  ctx.pageContainers.forEach(container => bandObserver.observe(container));
 
-  ctx.pageContainers.forEach(container => trackObserver.observe(container));
-  ctx.trackObserver = trackObserver;
+  const endObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.intersectionRatio >= 0.99) inFull.add(pageOf(entry));
+      else inFull.delete(pageOf(entry));
+    });
+    update();
+  }, {
+    root: null,
+    threshold: 0.99,
+  });
+  endObserver.observe(ctx.pageContainers[0]);
+  endObserver.observe(ctx.pageContainers[viewer.page_count - 1]);
 }
 
 /**
@@ -301,7 +318,6 @@ function renderPage(ctx, container, pageNum, viewer) {
 
       container.dataset.loaded = 'true';
       delete container.dataset.loading;
-      viewer.loadedPages.add(pageNum);
       viewer.emit('page-loaded', pageNum);
       // The reader may have scrolled on while this page rendered.
       cleanupDistantPages(ctx, viewer);
@@ -322,8 +338,9 @@ function renderCanvas(container, page, viewport, cb) {
   const canvas = h('canvas.pdf-canvas');
   canvas.width = Math.floor(viewport.width * outputScale);
   canvas.height = Math.floor(viewport.height * outputScale);
+  // No inline height: it would beat the stylesheet's, and a clamped width
+  // would then stretch the page.
   canvas.style.width = Math.floor(viewport.width) + 'px';
-  canvas.style.height = Math.floor(viewport.height) + 'px';
 
   const transform = outputScale !== 1
     ? [outputScale, 0, 0, outputScale, 0, 0]
@@ -417,7 +434,6 @@ function cleanupDistantPages(ctx, viewer) {
       container._page.cleanup();
 
       container.dataset.loaded = 'false';
-      viewer.loadedPages.delete(pageNum);
     }
   });
 }

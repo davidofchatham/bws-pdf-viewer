@@ -318,17 +318,22 @@
             // Wrap book for traditional layout (page 1 alone as cover)
             const bookWrapper = createBookWrapper(bookObj, useTraditionalLayout);
 
-            // Fetch page 1 once to learn the page aspect ratio, then compute canvas
-            // dimensions from it. Needed so an 'auto'/unset height derives an exact
+            // A flipbook fetches page 1 once to learn the page aspect ratio, then
+            // computes canvas dimensions from it. Continuous mode skips it: the
+            // fetch rasterizes the page, and its viewer takes no dimensions. Needed so an 'auto'/unset height derives an exact
             // spread box (edge-to-edge, no letterbox) instead of a fixed 600 that
             // caps the spread width on wide containers (B16). getPage caches, so this
             // fetch is reused by the viewer's own first render.
-            bookObj.getPage(1, function(pgErr, firstPage) {
-                const pageAspect = (firstPage && firstPage.width && firstPage.height)
-                    ? { w: firstPage.width, h: firstPage.height }
-                    : null;
-                continueInit(pageAspect);
-            });
+            if (config.singlepage) {
+                continueInit(null);
+            } else {
+                bookObj.getPage(1, function(pgErr, firstPage) {
+                    const pageAspect = (firstPage && firstPage.width && firstPage.height)
+                        ? { w: firstPage.width, h: firstPage.height }
+                        : null;
+                    continueInit(pageAspect);
+                });
+            }
 
             function continueInit(pageAspect) {
 

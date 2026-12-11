@@ -48,14 +48,23 @@ const HTML = `<!doctype html><meta name="viewport" content="width=device-width,i
 const results = [];
 const check = (ok, msg) => results.push([ok ? 'PASS' : 'FAIL', msg]);
 
-async function open(browser, options) {
+async function open(browser, { pages = PAGES, ...options }) {
   const context = await browser.newContext(options);
+  // Counts the page pictures made, which only the flipbook needs.
+  await context.addInitScript(() => {
+    const original = window.HTMLCanvasElement.prototype.toDataURL;
+    window.rasterCount = 0;
+    window.HTMLCanvasElement.prototype.toDataURL = function (...args) {
+      window.rasterCount++;
+      return original.apply(this, args);
+    };
+  });
   const page = await context.newPage();
   page.on('pageerror', (e) => check(false, 'pageerror: ' + e.message));
   await page.route(BASE + '/**', (route) => {
     const p = new URL(route.request().url()).pathname;
     if (p === '/') return route.fulfill({ contentType: 'text/html', body: HTML });
-    if (p === '/long.pdf') return route.fulfill({ contentType: 'application/pdf', body: makePdf(PAGES) });
+    if (p === '/long.pdf') return route.fulfill({ contentType: 'application/pdf', body: makePdf(pages) });
     const file = path.join(ROOT, p);
     if (!fs.existsSync(file)) return route.fulfill({ status: 404 });
     return route.fulfill({ contentType: p.endsWith('.css') ? 'text/css' : 'text/javascript', body: fs.readFileSync(file) });
@@ -130,6 +139,8 @@ async function phone(browser) {
   const atLoad = await canvases(page);
   check(atLoad >= 1 && atLoad <= MAX_CANVASES, `phone: ${atLoad} canvases at load`);
   check(Boolean(await page.$('#v .textLayer')), 'phone: page has a text layer');
+  const rasters = await page.evaluate(() => window.rasterCount);
+  check(rasters === 0, `phone: ${rasters} page pictures made at load`);
   await page.context().close();
 }
 
@@ -148,12 +159,56 @@ async function manyVisiblePages(browser) {
   await page.context().close();
 }
 
+const announced = (page) => page.$$eval('[aria-live]', (list) => list.map((e) => e.textContent).join(''));
+const shape = (page) => page.$eval('#v canvas', (c) => {
+  const r = c.getBoundingClientRect();
+  return { width: Math.round(r.width), ratio: r.height / r.width };
+});
+
+/** A phone turned from landscape to portrait. */
+async function rotation(browser) {
+  const page = await open(browser, { ...PHONE, viewport: { width: 844, height: 390 } });
+  const before = await shape(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForTimeout(1000);
+  const after = await shape(page);
+  check(after.width < before.width && Math.abs(after.ratio - 792 / 612) < 0.01,
+    `rotation: width ${before.width} -> ${after.width}, height/width ${after.ratio.toFixed(2)}`);
+  await page.context().close();
+}
+
+/** The last page cannot reach the top of the viewport. */
+async function endOfDocument(browser) {
+  const page = await open(browser, { ...PHONE, viewport: { width: 390, height: 844 } });
+  await page.focus('#v');
+  await page.keyboard.press('End');
+  await page.waitForTimeout(3000);
+  const text = await announced(page);
+  check(text === 'Page 40 of 40', `end: announced "${text}"`);
+  await page.keyboard.press('ArrowLeft');
+  await page.waitForTimeout(2000);
+  const top = await pageTop(page, 39);
+  check(Math.abs(top) <= 5, `end: ArrowLeft puts page 39 at ${top}px`);
+  await page.context().close();
+}
+
+/** Every page in view at load: the reader is at the start, not the end. */
+async function shortDocument(browser) {
+  const page = await open(browser, { ...PHONE, pages: 2, viewport: { width: 390, height: 1200 } });
+  const text = await announced(page);
+  check(!text.startsWith('Page 2'), `two pages in view: announced "${text}" at load`);
+  await page.context().close();
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   await desktop(browser);
   await tallPages(browser);
   await phone(browser);
   await manyVisiblePages(browser);
+  await rotation(browser);
+  await endOfDocument(browser);
+  await shortDocument(browser);
   await browser.close();
   results.forEach(([s, m]) => console.log(s, m));
   process.exitCode = results.some(([s]) => s === 'FAIL') ? 1 : 0;
