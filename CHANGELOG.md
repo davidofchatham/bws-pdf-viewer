@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+* FIX: Continuous (document) mode now scrolls in fullscreen. Only the pages on the first screen could be read. The toolbar stays at the top, entering and exiting keep the current page, and the Up, Down, Space, PageUp, and PageDown keys scroll through tall pages.
 * FIX: Continuous (document) mode now renders only the pages near the screen and frees the rest. It used to render every page as soon as the document loaded.
 * FIX: Continuous mode on phones and tablets now uses the same viewer as desktop, so text can be selected and links followed. It used to draw every page up front as an image and keep them all.
 * FIX: Continuous mode pages keep their shape when the window narrows or a phone is rotated. They used to be stretched.

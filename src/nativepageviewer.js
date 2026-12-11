@@ -225,6 +225,7 @@ function setupIntersectionObserver(ctx, viewer) {
   }, {
     root: null,
     rootMargin: '200px', // Pre-load 200px before visible
+    scrollMargin: '200px', // the same inside a scroll box, as in fullscreen
     threshold: 0.01,
   });
 

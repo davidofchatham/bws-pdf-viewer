@@ -124,7 +124,8 @@ by short name (`I.native`, `I.wp`, …).
   page letterboxes in the bg color, not black; dimensions are measured after a DOUBLE rAF so the
   fullscreen relayout has committed on high-DPI displays (B13). Because the relayout REBUILDS the
   toolbar mid-fullscreen (no fresh `fullscreenchange` for the new button), the fullscreen button's
-  label MUST be initialised from the current fs state, not a fixed default (B14). Cites
+  label MUST be initialised from the current fs state, not a fixed default (B14).
+  Document mode scrolls the fullscreen box itself (pages keep their size) under a sticky toolbar, takes focus on entry, and carries the current page both ways (an exit on the page it entered on keeps the browser's restored offset); in it Up/Down/Space/PageUp/PageDown scroll natively (a page taller than the screen stays reachable), while Left/Right/Home/End still page. Cites
   I.wp,I.controls,I.css (see B10,B12,B13,B14).
 - **V23. Color options: transparent-capable, unset-preserving.** flipbook `background_color` (fill
   around pages) + `box_color` (fill behind each page) accept a hex OR the literal `transparent`;

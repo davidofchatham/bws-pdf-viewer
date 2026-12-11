@@ -1,6 +1,7 @@
 'use strict';
 /**
- * Continuous mode holds only the pages near the viewport (V13, #23, #27).
+ * Continuous mode holds only the pages near the viewport (V13, #23, #27), and
+ * scrolls in fullscreen (V22, #30).
  *
  *   npm run start && node test/verify-native-memory.js
  *
@@ -200,6 +201,86 @@ async function shortDocument(browser) {
   await page.context().close();
 }
 
+const scrolled = (page) => page.$eval('#v', (e) => e.scrollTop);
+const toggleFullscreen = async (page) => {
+  await page.$eval('#v .bws-pdf-fullscreen', (b) => b.click());
+  await page.waitForTimeout(1500);
+};
+const press = async (page, key) => {
+  await page.keyboard.press(key);
+  await page.waitForTimeout(1200);
+};
+
+/** Fullscreen is its own scroll box under a sticky toolbar (V22, #30). */
+async function fullscreen(browser, name, viewport) {
+  const page = await open(browser, { viewport });
+  const barBottom = () => page.$eval('#v .bws-pdf-viewer-controls',
+    (e) => Math.round(e.getBoundingClientRect().bottom));
+  const atTop = async (n) => {
+    const top = await pageTop(page, n);
+    // Under the bar, short screens included: V13's band must still reach the page.
+    check(top >= 0 && top <= await barBottom() + 2, `${name}: page ${n} is at ${top}px`);
+  };
+
+  await page.$eval(box(5), (e) => e.scrollIntoView());
+  await page.waitForTimeout(1000);
+  await toggleFullscreen(page);
+  check(await page.evaluate(() => document.fullscreenElement?.id === 'v'), `${name}: entered`);
+  check(await page.evaluate(() => document.activeElement.id === 'v'), `${name}: viewer has focus`);
+  await atTop(5);
+
+  let before = await scrolled(page);
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  await page.mouse.wheel(0, 300);
+  await page.waitForTimeout(800);
+  check(await scrolled(page) > before, `${name}: the wheel scrolls`);
+  check(await barBottom() > 0 && await barBottom() < 60, `${name}: toolbar stays at the top`);
+
+  for (const key of ['ArrowDown', 'PageDown', ' ', 'ArrowUp', 'PageUp']) {
+    before = await scrolled(page);
+    const sign = key.endsWith('Up') ? -1 : 1;
+    const pageHeight = await page.$eval(box(1), (e) => e.offsetHeight);
+    await press(page, key);
+    const moved = sign * (await scrolled(page) - before);
+    check(moved > 0 && moved < pageHeight, `${name}: '${key}' scrolls ${moved}px of ${pageHeight}`);
+  }
+
+  const ring = await page.$eval('#v', (e) => window.getComputedStyle(e).outlineOffset);
+  check(ring === '-3px', `${name}: focus ring offset ${ring}`);
+
+  await page.$eval(box(10), (e) => e.scrollIntoView());
+  await page.waitForTimeout(1000);
+  await press(page, 'ArrowRight');
+  await atTop(11);
+  await press(page, 'ArrowRight');
+  await atTop(12);
+
+  // A page just below the screen is drawn before it is reached.
+  await page.$eval(box(20), (e) => {
+    document.getElementById('v').scrollTop += e.getBoundingClientRect().top - window.innerHeight - 100;
+  });
+  await page.waitForTimeout(1500);
+  check(await hasCanvas(page, 20), `${name}: page 20 is drawn 100px before it shows`);
+
+  await press(page, 'End');
+  check(await hasCanvas(page, PAGES), `${name}: End reaches page ${PAGES}`);
+
+  await page.$eval(box(30), (e) => e.scrollIntoView());
+  await page.waitForTimeout(1000);
+  await toggleFullscreen(page);
+  const left = await pageTop(page, 30);
+  check(Math.abs(left) <= 60, `${name}: exit keeps page 30 (at ${left}px)`);
+
+  // Leaving without having moved returns to the exact spot in the article.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(800);
+  await toggleFullscreen(page);
+  await toggleFullscreen(page);
+  const y = await page.evaluate(() => window.scrollY);
+  check(y === 0, `${name}: enter and exit leaves the article at ${y}px`);
+  await page.context().close();
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   await desktop(browser);
@@ -209,6 +290,8 @@ async function main() {
   await rotation(browser);
   await endOfDocument(browser);
   await shortDocument(browser);
+  await fullscreen(browser, 'fullscreen', { width: 1280, height: 800 });
+  await fullscreen(browser, 'short fullscreen', { width: 740, height: 360 });
   await browser.close();
   results.forEach(([s, m]) => console.log(s, m));
   process.exitCode = results.some(([s]) => s === 'FAIL') ? 1 : 0;

@@ -175,7 +175,7 @@ Progress: Not started.
 
 Open: whether ± zoom applies to Continuous mode at all.
 
-Blocked by: decision:whether ± zoom applies to Continuous mode  •  Interacts with: FW-14
+Blocked by: decision:whether ± zoom applies to Continuous mode  •  Interacts with: FW-14, FW-16
 
 #### FW-8 — In-viewer search
 
@@ -196,6 +196,18 @@ Detail home: `.scratch/plans/ideas.md` §FW-10
 Progress: Not started. Deliberately out of scope for V33, which covers the visible counter only.
 
 Blocked by: —  •  Interacts with: —
+
+#### FW-16 — Scale Continuous pages up in fullscreen
+
+Continuous mode pages keep their embedded width in fullscreen. Redraw them larger on entry and back on exit, with a capped width because canvas memory grows with the square of it.
+
+Detail home: `docs/architecture.md` V22 (current behavior).
+
+Progress: Not started. Deliberately left out of the fullscreen scroll fix (#30).
+
+Open: the width cap.
+
+Blocked by: —  •  Interacts with: FW-7
 
 ### Authoring
 

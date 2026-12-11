@@ -44,6 +44,29 @@
     margin: auto;
 }
 
+/* Continuous mode: the pages scroll inside the fullscreen box, under a sticky
+   toolbar. The scroll padding is capped by viewport height so that on a short
+   screen a jumped-to page still reaches the current-page band (V13). */
+.bws-pdf-viewer-continuous:fullscreen,
+.bws-pdf-viewer-continuous:-webkit-full-screen {
+    overflow: auto;
+    scroll-padding-top: min(48px, 8vh);
+}
+
+/* The base focus ring is drawn outside the box, which here is off screen. */
+.bws-pdf-viewer-continuous:fullscreen:focus-visible,
+.bws-pdf-viewer-continuous:-webkit-full-screen:focus-visible {
+    outline: 3px solid #4ea3e0;
+    outline-offset: -3px;
+}
+
+.bws-pdf-viewer-continuous:fullscreen .bws-pdf-viewer-controls,
+.bws-pdf-viewer-continuous:-webkit-full-screen .bws-pdf-viewer-controls {
+    position: sticky;
+    top: 0;
+    z-index: 2; /* above the text layer's spans */
+}
+
 /* High contrast mode support */
 @media (prefers-contrast: high) {
     .bws-pdf-viewer-container:focus-visible {

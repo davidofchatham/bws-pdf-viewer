@@ -88,6 +88,8 @@ When the viewer is focused (click on it or tab to it):
 
 Navigation respects the current layout - in a two-page spread, arrow keys advance by two pages.
 
+In Continuous mode fullscreen, Arrow Up, Arrow Down, Page Up, Page Down, and Space scroll instead, so a page taller than the screen can be read in full. Arrow Left, Arrow Right, Home, and End still change pages.
+
 Within the toolbar, arrow keys move focus between buttons (roving tabindex), and Home/End jump to the first/last button.
 
 The viewer also respects `prefers-reduced-motion` (disables animations), uses the

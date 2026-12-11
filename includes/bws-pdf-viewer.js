@@ -402,6 +402,7 @@
                 }
 
                 setupResponsiveBehavior(containerId, viewerData, viewerOpts);
+                if (config.singlepage) setupContinuousFullscreen(viewerData);
             });
 
             } // end continueInit
@@ -734,8 +735,7 @@
                 // default: the fullscreen relayout rebuilds this toolbar while already
                 // in fullscreen, and no fresh fullscreenchange fires for the new button,
                 // so a hardcoded "Fullscreen" would wrongly persist mid-fullscreen.
-                const startFs = (document.fullscreenElement === container ||
-                                 document.webkitFullscreenElement === container);
+                const startFs = isFullscreen(container);
                 // Icon-only (V30): no visible text; aria-label + title carry the name,
                 // both toggled with fullscreen state. The glyph is constant.
                 fsBtn.appendChild(svgIcon('fullscreen'));
@@ -752,7 +752,7 @@
 
                 // T016/T021: Update button label when fullscreen state changes
                 var onFsChange = function() {
-                    const isFs = (document.fullscreenElement === container || document.webkitFullscreenElement === container);
+                    const isFs = isFullscreen(container);
                     fsBtn.setAttribute('aria-label', isFs ? t.exitFullscreenLabel : t.fullscreenLabel);
                     fsBtn.setAttribute('title', isFs ? t.exitFullscreenLabel : t.fullscreenLabel);
                 };
@@ -913,8 +913,7 @@
         // flipbook on the page whenever any one of them left fullscreen (B-fs-scope).
         let wasThisFs = false;
         const onFullscreenRelayout = function() {
-            const isFs = (document.fullscreenElement === container ||
-                          document.webkitFullscreenElement === container);
+            const isFs = isFullscreen(container);
             // Act only on transitions of THIS container: entering its own fullscreen,
             // or exiting while it was the fullscreen element. An unrelated viewer's
             // fullscreenchange leaves both isFs and wasThisFs false → ignored.
@@ -1056,6 +1055,60 @@
     }
 
     // -------------------------------------------------------------------------
+    // Continuous mode fullscreen (V22)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Whether this element is the fullscreen one.
+     *
+     * @since Unreleased
+     * @param {HTMLElement} el
+     */
+    function isFullscreen(el) {
+        return document.fullscreenElement === el || document.webkitFullscreenElement === el;
+    }
+
+    /**
+     * Continuous mode scrolls its own box in fullscreen, so carry the reading
+     * position across both ways and give that box the keyboard.
+     *
+     * @since Unreleased
+     * @param {Object} viewerData
+     */
+    function setupContinuousFullscreen(viewerData) {
+        const { container } = viewerData;
+        container.classList.add('bws-pdf-viewer-continuous');
+
+        let entryPage = 0; // 0 while this viewer is not the fullscreen one
+
+        const onChange = function() {
+            const viewer = viewerData.viewer;
+            const isFs = isFullscreen(container);
+            if (!viewer || isFs === Boolean(entryPage)) return;
+
+            const page = viewer.currentPage;
+            // Unmoved on exit: the browser's own restored offset is exact.
+            const unmoved = !isFs && page === entryPage;
+            entryPage = isFs ? page : 0;
+            if (isFs) container.focus({ preventScroll: true });
+            if (unmoved) return;
+
+            // Two frames, for the fullscreen box to be applied (B13).
+            requestAnimationFrame(function() {
+                requestAnimationFrame(function() {
+                    const target = page === 1 ? container
+                        : container.querySelector('.page-container[data-page-number="' + page + '"]');
+                    // The fullscreen box keeps its offset from the last visit.
+                    if (page === 1) container.scrollTop = 0;
+                    target.scrollIntoView();
+                });
+            });
+        };
+        document.addEventListener('fullscreenchange', onChange);
+        document.addEventListener('webkitfullscreenchange', onChange);
+    }
+
+    // -------------------------------------------------------------------------
     // Keyboard navigation (T017, T018, T022)
     // -------------------------------------------------------------------------
 
@@ -1086,6 +1139,13 @@
 
             const viewer = viewerData.viewer; // T022: read dynamically — survives reinit
             if (!viewer) return;
+
+            // A page can be taller than the screen: in continuous fullscreen
+            // these keys scroll, or the rest of it is out of keyboard reach.
+            if (viewerData.config.singlepage && isFullscreen(container) &&
+                    ['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', ' '].includes(e.key)) {
+                return;
+            }
 
             switch (e.key) {
                 // T017: ArrowDown added as alias for document-mode vertical navigation
@@ -1468,8 +1528,7 @@
         // the page scales up to fill the screen instead of keeping the small
         // width-derived height (leaving a black void below). Reserve room for the
         // toolbar so it stays docked and visible.
-        const isFullscreen = (document.fullscreenElement === container ||
-                              document.webkitFullscreenElement === container);
+        const inFullscreen = isFullscreen(container);
 
         // Aspect of the on-canvas content. CRITICAL (B17): the flipbook LIBRARY always
         // renders a TWO-page spread — the 'single'/'double' layout value is used only by
@@ -1490,8 +1549,8 @@
         }
 
         let height;
-        const explicitH = isFullscreen ? 0 : cssHeightToPx(config.height, container);
-        if (isFullscreen) {
+        const explicitH = inFullscreen ? 0 : cssHeightToPx(config.height, container);
+        if (inFullscreen) {
             // Prefer a live toolbar; fall back to the height captured before reinit
             // removed it (reserveHeight), then a sane default so the bar never clips.
             const toolbar = container.querySelector('.bws-pdf-viewer-controls');
@@ -1515,7 +1574,7 @@
             // only: document mode scrolls all pages, so a height cap there
             // would clip content, not fit it. Skipped in fullscreen (sized to the screen
             // box above) and when the aspect is unknown (nothing to preserve).
-            if (!config.singlepage && !isFullscreen && pageAspect) {
+            if (!config.singlepage && !inFullscreen && pageAspect) {
                 let capH = availableHeight(container);
                 if (capH) {
                     // The docked toolbar (if shown) also lives inside the ancestor's
