@@ -22,7 +22,7 @@ by short name (`I.native`, `I.wp`, …).
 |-----|------|------|
 | **I.index**    | `src/index.js` | router: `nativeMode`→nativePageViewer, `singlepage`→singlePageViewer, else flipbookViewer |
 | **I.flip**     | `src/flipbookviewer.js` | animated flipbook; spread layout; `goToPage`; HiDPI outputScale |
-| **I.native**   | `src/nativepageviewer.js` | PDF.js 3-layer render; IntersectionObserver lazy-load; memory cleanup ~5–7 pages |
+| **I.native**   | `src/nativepageviewer.js` | PDF.js 3-layer render; IntersectionObserver lazy-load; memory cap (V13) |
 | **I.single**   | `src/singlepageviewer.js` | image-based mobile / fallback viewer |
 | **I.controls** | `includes/bws-pdf-viewer.js` (`addNavigationControls` / `setupToolbarRovingFocus` / `getStrings`) + `includes/bws-pdf-viewer.css` | shared toolbar, single impl, both modes. (Planned `src/controls.js` never built; toolbar shipped in the WP layer.) |
 | **I.wp**       | `includes/bws-pdf-viewer.js` | device detect, mode select, `createBookWrapper`, responsive, keyboard nav |
@@ -91,8 +91,12 @@ by short name (`I.native`, `I.wp`, …).
   Cites I.controls,V33.
 - **V12. Spread page-jump mapping correct.** flipbook `goToPage` maps page# → correct spread display
   index; `onSeen` maps display-index → page# consistently (see B7,B8). Cites I.flip.
-- **V13. Native lazy-load + memory cap.** IntersectionObserver ~200px buffer renders on approach;
-  keep ~5-7 pages, tear down distant; no unbounded growth on 100+ page docs. Cites I.native.
+- **V13. Native lazy-load + memory cap.** IntersectionObserver ~200px buffer renders on approach.
+  An unrendered page MUST keep its box (page 1's size until it renders): boxes with no height all
+  stack in the viewport and all render at once. The current page is the one crossing the top tenth
+  of the viewport, never a share of the page's own height, which a tall page cannot reach. Pages
+  more than 3 from it are torn down and their canvases set to zero size, except a page still near
+  the viewport. No unbounded growth on 100+ page docs. Cites I.native.
 - **V14. Single concurrent render per page.** in-flight guard: no duplicate concurrent render of
   same page; loading flag set before await, cleared after (see B4,B5). The flipbook page loader
   (`loadPDF().getPage`) holds the same rule: a request for a page already rendering waits on that
