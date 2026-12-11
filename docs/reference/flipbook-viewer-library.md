@@ -95,9 +95,6 @@ Finally, sometimes it makes sense to just show the book as a simple, scrollable 
 flipbook(book, 'div-id', {singlepage:true}, (err, viewer) => ...
 ```
 
-This generates canvases with `class="flipbook__page"` and `id="flipbook__pgnum_<n>"`
-for CSS styling, and raises the same `seen` event as the flipbook viewer.
-
-> This library-level single-page path is the simple, image-based viewer. The
-> WordPress plugin's `document` mode adds the native PDF.js path (text/links,
-> lazy loading, memory management) on top — see the main [README](../../README.md).
+This path needs a book that carries its PDF.js document as `book.pdf`. It adds one
+`.page-container` per page, renders the pages near the viewport, and raises the same
+`seen` event as the flipbook viewer.

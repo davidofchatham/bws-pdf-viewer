@@ -8,8 +8,8 @@ The architecture home: the goal, the file map, and the invariants the code must 
 
 ## Goal
 
-WordPress plugin that embeds a PDF inline. Three render modes — flipbook
-(animated page-turn) / native (PDF.js) / image (fallback) — device-adaptive,
+WordPress plugin that embeds a PDF inline. Two render modes — flipbook
+(animated page-turn) / native (PDF.js, continuous scroll) — responsive,
 one shared integrated toolbar across modes, WCAG 2.2 AA, multi-domain
 (BWS portal).
 
@@ -20,23 +20,22 @@ by short name (`I.native`, `I.wp`, …).
 
 | ref | file | owns |
 |-----|------|------|
-| **I.index**    | `src/index.js` | router: `nativeMode`→nativePageViewer, `singlepage`→singlePageViewer, else flipbookViewer |
+| **I.index**    | `src/index.js` | router: `singlepage`→nativePageViewer, else flipbookViewer |
 | **I.flip**     | `src/flipbookviewer.js` | animated flipbook; spread layout; `goToPage`; HiDPI outputScale |
 | **I.native**   | `src/nativepageviewer.js` | PDF.js 3-layer render; IntersectionObserver lazy-load; memory cap (V13) |
-| **I.single**   | `src/singlepageviewer.js` | image-based mobile / fallback viewer |
 | **I.controls** | `includes/bws-pdf-viewer.js` (`addNavigationControls` / `setupToolbarRovingFocus` / `getStrings`) + `includes/bws-pdf-viewer.css` | shared toolbar, single impl, both modes. (Planned `src/controls.js` never built; toolbar shipped in the WP layer.) |
-| **I.wp**       | `includes/bws-pdf-viewer.js` | device detect, mode select, `createBookWrapper`, responsive, keyboard nav |
+| **I.wp**       | `includes/bws-pdf-viewer.js` | `createBookWrapper`, responsive, keyboard nav |
 | **I.php**      | `bws-pdf-viewer.php` | shortcode `[bws_pdf]`, `register_assets()`, config merge / precedence |
 | **I.admin**    | `includes/admin.php` | Settings > BWS PDF Viewer; defaults + mode restrictions + sanitize |
 | **I.css**      | `includes/bws-pdf-viewer.css` | toolbar overlay, text/annotation layer positioning |
 
 ## Invariants
 
-- **V1. Three modes, one router.** `src/index.js` selects nativePageViewer (opts.singlepage &&
-  opts.nativeMode) / singlePageViewer (opts.singlepage) / flipbookViewer (else). Cites I.index.
-- **V2. Hybrid device detection is not tautological.** image ⇐ (touch AND width ≤1024) OR
-  width ≤767; native otherwise. `isMobile` MUST combine touch AND width — not restate itself
-  (see B1). `force_native` att overrides. Cites I.wp.
+- **V1. Two modes, one router.** `src/index.js` selects nativePageViewer (opts.singlepage) /
+  flipbookViewer (else). Cites I.index.
+- **V2. [retired] Device detection.** Every device gets the same viewer for a given mode (V1).
+  _Rejected:_ a separate image viewer for phones: it rasterized every page up front, never freed
+  them, and had no text layer.
 - **V3. Container-width layout, not viewport.** ResizeObserver drives single-vs-double; ≥breakpoint
   (768) → spread, < → single. Each instance independent. Cites I.wp, ADR-0003.
 - **V4. Reduced-motion kills flip/slide.** `prefers-reduced-motion: reduce` ⇒ shouldAnimate=false;
@@ -55,7 +54,7 @@ by short name (`I.native`, `I.wp`, …).
   browser find) + AnnotationLayerBuilder (links) + shared link service; internal links navigate,
   external new-tab. No hand-rolled layer positioning. Cites I.native, V15.
 - **V8. Shortcode atts revisable, not frozen (pre-1.0).** Current set: `view_mode`,`layout`,
-  `book_layout`,`force_native`,`show_controls`,`show_fullscreen`,`show_print`,`show_download`,`width`,`height`
+  `book_layout`,`show_controls`,`show_fullscreen`,`show_print`,`show_download`,`width`,`height`
   (`singlepage` legacy alias for `document`). NONE is cemented — any may be renamed/removed/
   repurposed before 1.0 when justified. On change: sweep the portal's shortcodes, fix usages,
   changelog it. Before a 1.0 freeze, review the WHOLE att surface for vestigial/misleading
@@ -176,7 +175,7 @@ by short name (`I.native`, `I.wp`, …).
   `enable_animations`,`default_show_controls`) are exempt. Generalizes V23's color-specific rule to
   all free-value fields. Cites I.admin,I.php.
 - **V26. Delivered asset names reflect concern, not one entry point.** The viewer bundle =
-  ALL 3 render engines (flip + native + image, routed by `src/index.js`), NOT flip-only →
+  BOTH render engines (flip + native, routed by `src/index.js`), NOT flip-only →
   built artifact named `dist/bws-viewer-engines.js` (was `flipbook-viewer.js`, misleading: name
   said flip, held 3 engines → reader greps "why native in flipbook file?", B18). ⊥ name a
   multi-engine bundle after one engine. Distinct from WP-layer `includes/bws-pdf-viewer.js`
@@ -230,7 +229,7 @@ by short name (`I.native`, `I.wp`, …).
   the ceiling (minus a toolbar reserve when controls show), cap the height AND scale the width by the
   same ratio so the spread aspect holds — the page keeps filling the canvas width (⊥ side whitespace,
   B22) and the narrower canvas centers via `align-items:center` (I.css). Applies to flipbook + non-fullscreen
-  only: document (native/image) modes scroll all pages (a height cap would clip content), and fullscreen
+  only: document mode scrolls all pages (a height cap would clip content), and fullscreen
   already sizes to the screen box (V22). Cites I.wp,I.css,V22,V24 (see B24).
 
 - **V30. Toolbar buttons carry PDF.js icons; icon-only buttons stay named.** Toolbar controls

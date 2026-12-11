@@ -208,7 +208,7 @@ existing harness/verify pattern, with baseline PNG artifacts as today.
    rethinking under responsive arrangement.
 4. **Text-layer cost.** Build only for the resting page(s) ±1 preloaded;
    keep the existing lazy-load + teardown discipline from native mode.
-5. **Mobile image fallback.** Does the converged core keep an image-engine
+5. **Mobile image fallback.** Decided: no image engine (V2). Original question: Does the converged core keep an image-engine
    fallback for low-memory devices, and does flip apply there too (snapshots
    are rasters anyway, so plausibly yes)?
 6. **Multi-domain context.** All of this must hold when assets are served from a different

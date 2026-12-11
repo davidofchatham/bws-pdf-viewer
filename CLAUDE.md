@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-BWS PDF Viewer is a WordPress plugin that embeds a PDF inline with three render modes (animated flipbook / native PDF.js / image fallback), device-adaptive, one shared toolbar, WCAG 2.2 AA, multi-domain. It wraps a tiny flipbook library (18KB) plus PDF.js components in a full WordPress integration.
+BWS PDF Viewer is a WordPress plugin that embeds a PDF inline with two render modes (animated flipbook / continuous PDF.js scroll), responsive, one shared toolbar, WCAG 2.2 AA, multi-domain. It wraps a tiny flipbook library (18KB) plus PDF.js components in a full WordPress integration.
 
 ## Where the docs live (read the owner, don't restate it)
 
@@ -32,18 +32,18 @@ The **authoritative shortcode att list** (names, defaults, sanitizers) is `$defa
 
 ## Architecture at a glance
 
-Full file map + what each file owns: [docs/architecture.md](docs/architecture.md) § File map. The three render modes, device detection, PDF.js layers, book layouts, container-responsiveness, and accessibility are all specified as invariants in the same file (V1–V4, V7, V13, V21, V28, …) — read those for the contract, not a prose paraphrase.
+Full file map + what each file owns: [docs/architecture.md](docs/architecture.md) § File map. The two render modes, PDF.js layers, book layouts, container-responsiveness, and accessibility are all specified as invariants in the same file (V1–V4, V7, V13, V21, V28, …) — read those for the contract, not a prose paraphrase.
 
 Delivered JS artifacts (3 files, 3 concerns — V26):
-- `dist/bws-viewer-engines.js` — UMD bundle of all 3 render engines (flip + native + image), routed by `src/index.js`. Name says `-engines`, NOT flip, because it is not flip-only. UMD global is still `flipbook` (legacy).
+- `dist/bws-viewer-engines.js` — UMD bundle of both render engines (flip + native), routed by `src/index.js`. Name says `-engines`, NOT flip, because it is not flip-only. UMD global is still `flipbook` (legacy).
 - `dist/pdf.js` + `dist/pdf.worker.js` — Mozilla PDF.js lib + auto-chunked worker (webpack zero-config — see the comment at the `pdfjs-dist/webpack.mjs` entry in `webpack.config.js`).
-- `includes/bws-pdf-viewer.js` — WordPress integration glue (device detect, mode select, `createBookWrapper`, responsive, keyboard nav, shared toolbar).
+- `includes/bws-pdf-viewer.js` — WordPress integration glue (`createBookWrapper`, responsive, keyboard nav, shared toolbar).
 
 ### Data Flow
 
 1. User adds shortcode: `[bws_pdf]https://example.com/doc.pdf[/bws_pdf]`
 2. PHP `BWS_PDF_Viewer::shortcode_handler` outputs a container div with a `data-config` attribute (config merged 3-tier — V5).
-3. `includes/bws-pdf-viewer.js` reads config, detects device, picks native vs image, calls `loadPDF()`.
+3. `includes/bws-pdf-viewer.js` reads config and calls `loadPDF()`.
 4. PDF.js loads the document; `createBookWrapper()` exposes the book interface (`numPages()`/`numSpreads()`/`slotToPage()`/`getPage()` — V28).
 5. Router in `src/index.js` selects the viewer (V1); the viewer renders to the container.
 

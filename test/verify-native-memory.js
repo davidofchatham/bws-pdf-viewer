@@ -6,6 +6,7 @@
  *
  * Needs no server: playwright routes serve the repo and a generated 40-page PDF.
  */
+const { Buffer } = require('buffer');
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright-core');
@@ -110,10 +111,38 @@ async function tallPages(browser) {
   await page.context().close();
 }
 
+const PHONE = { deviceScaleFactor: 3, hasTouch: true, isMobile: true };
+
+/** A phone gets the same viewer, text layer included. */
+async function phone(browser) {
+  const page = await open(browser, { ...PHONE, viewport: { width: 390, height: 844 } });
+  const atLoad = await canvases(page);
+  check(atLoad >= 1 && atLoad <= MAX_CANVASES, `phone: ${atLoad} canvases at load`);
+  check(Boolean(await page.$('#v .textLayer')), 'phone: page has a text layer');
+  await page.context().close();
+}
+
+/** More pages in view than the cap keeps: none of them may be unloaded. */
+async function manyVisiblePages(browser) {
+  const page = await open(browser, { viewport: { width: 400, height: 3600 } });
+  await page.$eval('#v .page-container[data-page-number="20"]', (e) => e.scrollIntoView());
+  await page.waitForTimeout(1500);
+  const blank = await page.$$eval('#v .page-container', (list) => list
+    .filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight && !e.querySelector('canvas');
+    })
+    .map((e) => e.dataset.pageNumber));
+  check(blank.length === 0, `small pages: blank pages in view [${blank}]`);
+  await page.context().close();
+}
+
 async function main() {
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
   await desktop(browser);
   await tallPages(browser);
+  await phone(browser);
+  await manyVisiblePages(browser);
   await browser.close();
   results.forEach(([s, m]) => console.log(s, m));
   process.exitCode = results.some(([s]) => s === 'FAIL') ? 1 : 0;

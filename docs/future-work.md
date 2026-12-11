@@ -95,7 +95,7 @@ Detail home: `.scratch/viewer-convergence/map.md`; committed design docs `docs/d
 
 Progress: Engine pick (own Canvas-2D warp), native-core rung (builders plus `PDFPageView`) and responsive model decided in GitHub tickets #10 to #15 and #18, all closed. Open local tickets: `viewer-convergence/01` (ratify the spec), `viewer-convergence/02` (seam test suite spec).
 
-Open: the invariant amendments; N-up arrangement; image-fallback fate; toolbar dock side.
+Open: the invariant amendments; N-up arrangement; toolbar dock side. The image-fallback question is settled: no image engine (V2).
 
 Blocked by: —  •  Interacts with: FW-1, FW-2, FW-5, FW-6, FW-7, FW-8, FW-11, FW-12, FW-13, FW-15
 
@@ -123,7 +123,7 @@ Blocked by: decision:whether the stored value and attr become `continuous`  • 
 
 #### FW-3 — Deeper internal rename (`singlepage` → continuous)
 
-Rename the internal JS `singlepage` config key, `singlePageViewer` function and `singlepageviewer.js` file across src, build and tests. Large churn for consistency only.
+Rename the internal JS `singlepage` config key, across src, build and tests. Large churn for consistency only.
 
 Detail home: `.scratch/plans/ideas.md` §FW-3
 
@@ -133,7 +133,7 @@ Blocked by: row:FW-2  •  Interacts with: FW-2, FW-5
 
 #### FW-6 — Split engine bundle + rename UMD global
 
-Two follow-ons to the `bws-viewer-engines.js` rename: (a) split the single bundle into per-engine chunks lazy-loaded by mode, so mobile never ships code it will not use; (b) rename the UMD global `flipbook`, which still misnames the multi-engine entry.
+Two follow-ons to the `bws-viewer-engines.js` rename: (a) split the single bundle into per-engine chunks lazy-loaded by mode, so a page never ships code it will not use; (b) rename the UMD global `flipbook`, which still misnames the multi-engine entry.
 
 Detail home: `.scratch/plans/ideas.md` §FW-6
 

@@ -291,25 +291,6 @@
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const shouldAnimate = config.enableAnimations && !prefersReducedMotion;
 
-        // T009: Mobile detection uses ≤767px (max-width: 767px) per constitution §II.
-        // Previously was < 1024 — corrected to match admin-configurable breakpoint default (768).
-        const capabilities = {
-            hasTouch:    navigator.maxTouchPoints > 0,
-            screenWidth: window.innerWidth,
-            isMobile:    (navigator.maxTouchPoints > 0 && window.innerWidth <= 1024) || window.innerWidth <= 767,
-        };
-
-        // Determine native (PDF.js layers) vs image rendering sub-mode (document mode only)
-        let useNativeMode = false;
-        if (config.forceNative === 'true' || config.forceNative === true) {
-            useNativeMode = true;
-        } else if (config.forceNative === 'false' || config.forceNative === false) {
-            useNativeMode = false;
-        } else {
-            // Auto-detect: use native on desktop, image on mobile
-            useNativeMode = !capabilities.isMobile && config.singlepage;
-        }
-
         // Load the PDF document, then set up the viewer
         loadPDF(config.pdf, function(err, bookObj) {
             if (err) {
@@ -365,8 +346,6 @@
                 singlepage:        config.singlepage,
                 traditionallayout: useTraditionalLayout,
                 shouldAnimate:     shouldAnimate,  // T025: verified — flows to ctx.shouldAnimate in flipbookViewer
-                nativeMode:        useNativeMode,
-                capabilities:      capabilities,
             };
 
             if (config.marginTop !== null) viewerOpts.marginTop = config.marginTop;
@@ -708,7 +687,7 @@
             if (!viewer) return;
 
             if (config.singlepage) {
-                // Document / native mode: event already emits 1-based page number.
+                // Document mode: event already emits 1-based page number.
                 // No spread range here (page-nav is hidden in this mode — V6).
                 viewer.currentPage = displayIndexOrPageNum;
                 spreadRange = null;
@@ -898,7 +877,7 @@
      * Watch the container with ResizeObserver and reinitialise the viewer canvas
      * if the layout (single ↔ double page spread) needs to change.
      *
-     * Flipbook mode with layout='auto' only. Document mode (native + image) is
+     * Flipbook mode with layout='auto' only. Document mode is
      * skipped: its canvases reflow via CSS max-width:100%, and reinitViewer's
      * single-canvas teardown cannot clean up its many page containers/observers.
      *
@@ -910,10 +889,10 @@
         const { container, config } = viewerData;
 
         // Reinit is a flipbook-only concern: it swaps the single <canvas>'s dimensions
-        // when the single↔double spread layout changes. Document mode (native and image
-        // sub-modes) reflows via CSS (max-width: 100%) and its scroll-based viewers render
+        // when the single↔double spread layout changes. Document mode
+        // reflows via CSS (max-width: 100%) and its scroll-based viewer renders
         // many page containers plus IntersectionObservers that reinitViewer's single-canvas
-        // teardown does not clean up — so never reinit those modes.
+        // teardown does not clean up — so never reinit it.
         if (config.singlepage) return;
 
         // V22: relayout the flipbook when entering/exiting fullscreen so the canvas
@@ -1110,16 +1089,9 @@
                 case 'PageDown':
                 case ' ':
                     e.preventDefault();
-                    // Flipbook/native expose flip_forward; the image single-page viewer
-                    // exposes only goToPage, so fall back to a ±1 page jump — otherwise
-                    // arrow/space/pgdn silently no-op in mobile document mode.
-                    if (viewer.flip_forward) {
-                        viewer.flip_forward();
-                        // T018: Announce page change to screen readers after navigation
-                        // (page number update happens asynchronously via 'seen' event)
-                    } else if (viewer.goToPage) {
-                        viewer.goToPage((Number(viewer.currentPage) || 1) + 1);
-                    }
+                    viewer.flip_forward();
+                    // T018: Announce page change to screen readers after navigation
+                    // (page number update happens asynchronously via 'seen' event)
                     break;
 
                 // T017: ArrowUp added as alias for document-mode vertical navigation
@@ -1127,11 +1099,7 @@
                 case 'ArrowUp':
                 case 'PageUp':
                     e.preventDefault();
-                    if (viewer.flip_back) {
-                        viewer.flip_back();
-                    } else if (viewer.goToPage) {
-                        viewer.goToPage((Number(viewer.currentPage) || 1) - 1);
-                    }
+                    viewer.flip_back();
                     break;
 
                 case 'Home':
@@ -1204,7 +1172,7 @@
      *   { numPages(), getPage(n, cb), pdf }
      *
      * Pages are rendered to <canvas> elements and cached by page number.
-     * The book object is used by both the flipbook library (image mode) and
+     * The book object is used by both the flipbook library (page images) and
      * nativePageViewer (direct PDF.js rendering).
      *
      * @param {string}   pdfUrl
@@ -1539,7 +1507,7 @@
             // to what the container is actually allowed, then shrink the width to keep
             // the spread aspect so the page still fills the canvas width (no reintroduced
             // side whitespace — B22) and the box simply scales down to fit. Flipbook mode
-            // only: document (native/image) modes scroll all pages, so a height cap there
+            // only: document mode scrolls all pages, so a height cap there
             // would clip content, not fit it. Skipped in fullscreen (sized to the screen
             // box above) and when the aspect is unknown (nothing to preserve).
             if (!config.singlepage && !isFullscreen && pageAspect) {
