@@ -2,7 +2,6 @@
 import { getH } from '@tpp/htm-x';
 
 import { flipbookViewer } from "./flipbookviewer.js";
-import { singlePageViewer } from "./singlepageviewer.js";
 import { nativePageViewer } from "./nativepageviewer.js";
 import pkg from '../package.json';
 
@@ -41,14 +40,7 @@ export function init(book, id, opts, cb) {
 
   if(opts.singlepage) {
 
-    // Choose between native PDF.js viewer and image-based viewer
-    if(opts.nativeMode && book.pdf) {
-      // Native mode: direct PDF.js rendering with text/annotation layers
-      nativePageViewer({ app, book, opts }, ret_1);
-    } else {
-      // Image mode: convert pages to images (mobile/fallback)
-      singlePageViewer({ app, book }, ret_1);
-    }
+    nativePageViewer({ app, book, opts }, ret_1);
 
   } else {
 

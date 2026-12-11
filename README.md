@@ -20,8 +20,8 @@ A WordPress plugin that embeds PDFs as an animated flipbook or a scrollable vert
 
 Features:
 
-- **Hybrid rendering** - Switches between native PDF.js (desktop) and image-based (mobile) rendering
-- **Interactive PDFs** - Text selection and clickable links in native mode
+- **Two views** - Continuous scroll, or an animated flipbook
+- **Interactive PDFs** - Text selection and clickable links in continuous mode
 - **Container-based responsive design** - Adapts to container width, not just viewport
 - **Accessibility** - Respects `prefers-reduced-motion`, keyboard navigation, targets WCAG 2.1 AA
 - **Customizable** - Admin panel defaults, per-instance shortcode overrides
@@ -53,11 +53,7 @@ in the admin panel. **The authoritative attribute list — names, defaults, and 
 sanitizers — is `$default_options` / `shortcode_atts()` in `bws-pdf-viewer.php`**.
 This section only covers the behavior an attribute name alone won't tell you:
 
-- **`view_mode`** — `document` (default) or `flipbook`. `document` renders scrollable
-  pages and picks native PDF.js (desktop: text selection + links) vs image rendering
-  (mobile) automatically. `singlepage` is a legacy alias for `document`.
-- **`force_native`** — overrides that automatic pick: `true` forces native, `false`
-  forces image, empty = auto (recommended).
+- **`view_mode`** — `document` (default) or `flipbook`. `document` renders scrollable pages, with text selection and links, on every device. `singlepage` is a legacy alias for `document`.
 - **`layout`** — `auto` switches single/double by container width; `single`/`double`
   pin it. `breakpoint` (px) is the `auto` switch point and is ignored otherwise.
 - **`book_layout`** — `traditional` shows page 1 alone as a cover (then 2-3, 4-5, …);
@@ -76,9 +72,6 @@ This section only covers the behavior an attribute name alone won't tell you:
 
 # Traditional book starting with a cover
 [bws_pdf book_layout="traditional" layout="double"]https://example.com/book.pdf[/bws_pdf]
-
-# Force native desktop rendering (text selection + links)
-[bws_pdf force_native="true"]https://example.com/doc.pdf[/bws_pdf]
 
 # No toolbar
 [bws_pdf show_controls="false"]https://example.com/doc.pdf[/bws_pdf]

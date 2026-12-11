@@ -11,30 +11,30 @@
 <body>
   <!-- width="60%": PHP emits the inline width; the canvas must match the container, not 60px. -->
   <div id="flip-pct" class="bws-pdf-viewer-container" style="width: 60%;"
-    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"double","bookLayout":"traditional","width":"60%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true,"forceNative":null}'>
+    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"double","bookLayout":"traditional","width":"60%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
     <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
   </div>
 
   <!-- height="50vh": the canvas must be half the viewport tall, not 50px. -->
   <div id="flip-vh" class="bws-pdf-viewer-container" style="width: 100%;"
-    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"double","bookLayout":"traditional","width":"100%","height":"50vh","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true,"forceNative":null}'>
+    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"double","bookLayout":"traditional","width":"100%","height":"50vh","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
     <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
   </div>
 
   <!-- Animated flipbook used to count page renders during the first flip. -->
   <div id="flip-count" class="bws-pdf-viewer-container" style="width: 100%;"
-    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"double","bookLayout":"traditional","width":"100%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true,"forceNative":null}'>
+    data-config='{"pdf":"/test/fp.pdf","viewMode":"flipbook","singlepage":false,"layout":"double","bookLayout":"traditional","width":"100%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
     <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
   </div>
 
   <!-- Two native document viewers on one page: navigating one must not move the other. -->
   <div id="doc-a" class="bws-pdf-viewer-container" style="width: 100%;"
-    data-config='{"pdf":"/test/fp.pdf","viewMode":"document","singlepage":true,"layout":"single","bookLayout":"spread","width":"100%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true,"forceNative":"true"}'>
+    data-config='{"pdf":"/test/fp.pdf","viewMode":"document","singlepage":true,"layout":"single","bookLayout":"spread","width":"100%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
     <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
   </div>
 
   <div id="doc-b" class="bws-pdf-viewer-container" style="width: 100%;"
-    data-config='{"pdf":"/test/fp.pdf","viewMode":"document","singlepage":true,"layout":"single","bookLayout":"spread","width":"100%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true,"forceNative":"true"}'>
+    data-config='{"pdf":"/test/fp.pdf","viewMode":"document","singlepage":true,"layout":"single","bookLayout":"spread","width":"100%","height":"auto","backgroundColor":"transparent","boxColor":"transparent","boxBorder":0,"margin":1,"marginTop":null,"marginLeft":null,"breakpoint":768,"enableAnimations":true,"showControls":true,"showFullscreen":true,"showPrint":true}'>
     <div class="bws-pdf-viewer-loading"><span>Loading PDF…</span></div>
   </div>
 

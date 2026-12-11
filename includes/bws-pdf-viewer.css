@@ -75,15 +75,6 @@
     text-decoration: underline;
 }
 
-/* Single page viewer styles */
-.flipbook__page {
-    display: block;
-    margin: 0 auto 20px;
-    max-width: 100%;
-    height: auto;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-}
-
 /* Loading indicator */
 .bws-pdf-viewer-loading {
     display: flex;
@@ -345,6 +336,7 @@
    defaults to 1). Without this the text layer mis-positions (v6 bug, research D4/D9). */
 .page-container {
     position: relative;
+    flex: 0 0 auto; /* an empty placeholder must not shrink in fullscreen */
     margin: 0 auto 20px;
     max-width: 100%;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);

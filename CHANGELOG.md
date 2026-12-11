@@ -1,6 +1,10 @@
 # Changelog
 
 ## [Unreleased]
+* FIX: Continuous (document) mode now renders only the pages near the screen and frees the rest. It used to render every page as soon as the document loaded.
+* FIX: Continuous mode on phones and tablets now uses the same viewer as desktop, so text can be selected and links followed. It used to draw every page up front as an image and keep them all.
+* FIX: Continuous mode pages keep their shape when the window narrows or a phone is rotated. They used to be stretched.
+* CHANGE: The `force_native` shortcode attribute is removed. Continuous mode has one viewer, so there is nothing to choose. A shortcode that still has the attribute ignores it.
 * FIX: The width and height attributes now honor CSS units. `width="80%"` used to draw an 80-pixel flipbook and `height="50vh"` a 50-pixel one. A value that is not a plain CSS length (number, px, %, em, rem, vw, or vh) now falls back to the default instead of reaching the page's style.
 * FIX: `margin="0"` now gives an edge-to-edge flipbook. A zero margin was silently treated as 1%.
 * FIX: With two continuous (document) viewers on one page, going to a page in one viewer no longer scrolls the other.

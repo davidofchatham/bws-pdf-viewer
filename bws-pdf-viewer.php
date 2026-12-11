@@ -2,7 +2,7 @@
 /**
  * Plugin Name: BWS PDF Viewer
  * Plugin URI: https://github.com/davidofchatham/bws-pdf-viewer
- * Description: Embed PDFs via shortcode with support for flipbook effects, flow mode, and image fallback for mobile devices.
+ * Description: Embed PDFs via shortcode with support for flipbook effects and continuous scrolling.
  * Version: 0.5.2
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -160,7 +160,7 @@ class BWS_PDF_Viewer {
             true
         );
 
-        // Core viewer bundle: all three render engines (flip + native + image)
+        // Core viewer bundle: both render engines (flip + native)
         wp_register_script(
             'bws-pdf-viewer-lib',
             $plugin_url . 'dist/bws-viewer-engines.js',
@@ -276,7 +276,6 @@ class BWS_PDF_Viewer {
             'show_fullscreen'  => isset($defaults['default_show_fullscreen']) ? $defaults['default_show_fullscreen'] : true,
             'show_print'       => isset($defaults['default_show_print']) ? $defaults['default_show_print'] : true,
             'show_download'    => isset($defaults['default_show_download']) ? $defaults['default_show_download'] : true,
-            'force_native'     => null, // 'true', 'false', or null for auto-detect
         ), $atts, 'bws_pdf');
 
         // Width lands in an inline style attribute and both reach JS sizing, so only
@@ -324,7 +323,6 @@ class BWS_PDF_Viewer {
             'showFullscreen'   => filter_var($atts['show_fullscreen'], FILTER_VALIDATE_BOOLEAN),
             'showPrint'        => filter_var($atts['show_print'], FILTER_VALIDATE_BOOLEAN),
             'showDownload'     => filter_var($atts['show_download'], FILTER_VALIDATE_BOOLEAN),
-            'forceNative'      => $atts['force_native'],
         );
 
         // Output container with loading indicator and data-config attribute.

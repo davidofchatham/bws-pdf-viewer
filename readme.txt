@@ -19,8 +19,7 @@ stability guarantee, and no backward-compatibility promise between versions.
 Shortcode attributes and defaults may change without a migration path. Use at
 your own risk.
 
-Embed PDFs via shortcode with support for flipbook effects, flow mode, and 
-image fallback for mobile devices. See README.md for instructions and details.
+Embed PDFs via shortcode with support for flipbook effects and continuous scrolling. See README.md for instructions and details.
 
 == Upgrade Notice ==
 

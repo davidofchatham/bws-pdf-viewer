@@ -16,7 +16,7 @@ import {
  * - Text layer via TextLayerBuilder (selection + browser find)
  * - Annotation layer via AnnotationLayerBuilder (clickable links)
  * - Shared EventBus + PDFLinkService for internal/external link navigation
- * - Lazy loading via IntersectionObserver; memory cleanup for distant pages
+ * - Lazy loading via IntersectionObserver; only pages near the current one stay rendered
  *
  * PDF.js 6.1.200 builder API (verified against
  * node_modules/pdfjs-dist/types/web/{text_layer_builder,annotation_layer_builder,pdf_link_service}.d.ts):
@@ -47,7 +47,6 @@ class NativePageViewer extends EventEmitter {
     super();
     this.currentPage = 1;
     this.page_count = 0;
-    this.loadedPages = new Set();
     this.pageContainers = [];
   }
 
@@ -128,10 +127,10 @@ export function nativePageViewer(ctx, cb) {
   // Shared link service for all annotation layers (internal + external links)
   ctx.linkService = createLinkService(viewer, pdf);
 
-  setupContainer(ctx, pdf, (err, scale) => {
+  setupContainer(ctx, pdf, (err, viewport) => {
     if (err) return cb(err);
 
-    ctx.scale = scale;
+    ctx.firstViewport = viewport;
 
     createPageContainers(ctx, viewer, err => {
       if (err) return cb(err);
@@ -155,7 +154,7 @@ function setupContainer(ctx, pdf, cb) {
     // Calculate scale to fit container (with some margin)
     const scale = (containerWidth - 40) / viewport.width;
 
-    cb(null, scale);
+    cb(null, page.getViewport({ scale }));
   }).catch(err => cb(err));
 }
 
@@ -167,6 +166,7 @@ function createPageContainers(ctx, viewer, cb) {
 
   for (let pageNum = 1; pageNum <= viewer.page_count; pageNum++) {
     const container = createPageContainer(pageNum);
+    sizePageContainer(container, ctx.firstViewport);
     ctx.pageContainers.push(container);
     ctx.app.add(container);
   }
@@ -188,11 +188,25 @@ function createPageContainer(pageNum) {
 }
 
 /**
+ * Give a page its box, rendered or not (V13).
+ *
+ * shortcut: an unrendered page takes page 1's size. A page of another size
+ * resizes on first render; read every page's size up front if that jump matters.
+ *
+ * @since Unreleased
+ */
+function sizePageContainer(container, viewport) {
+  container.style.width = Math.floor(viewport.width) + 'px';
+  container.style.aspectRatio = viewport.width + ' / ' + viewport.height;
+}
+
+/**
  * Set up IntersectionObserver for lazy loading
  */
 function setupIntersectionObserver(ctx, viewer) {
   const observer = new IntersectionObserver(entries => {
     entries.forEach(entry => {
+      entry.target.dataset.near = entry.isIntersecting;
       if (entry.isIntersecting) {
         const container = entry.target;
         const pageNum = parseInt(container.dataset.pageNumber);
@@ -207,6 +221,7 @@ function setupIntersectionObserver(ctx, viewer) {
         }
       }
     });
+    cleanupDistantPages(ctx, viewer);
   }, {
     root: null,
     rootMargin: '200px', // Pre-load 200px before visible
@@ -214,33 +229,56 @@ function setupIntersectionObserver(ctx, viewer) {
   });
 
   ctx.pageContainers.forEach(container => observer.observe(container));
-  ctx.observer = observer;
 }
 
 /**
- * Track which page is currently visible
+ * Track the current page (V13). The observer reports only changes, so keep the
+ * set of pages in the band: one that never left it is not reported again.
+ * At the end of the document the last page cannot reach the band.
  */
 function setupPageTracking(ctx, viewer) {
-  const trackObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
-        const pageNum = parseInt(entry.target.dataset.pageNumber);
-        if (viewer.currentPage !== pageNum) {
-          viewer.currentPage = pageNum;
-          viewer.emit('seen', pageNum);
+  const inBand = new Set();
+  const inFull = new Set(); // of the first and last pages only
+  const pageOf = entry => parseInt(entry.target.dataset.pageNumber);
 
-          // Clean up distant pages
-          cleanupDistantPages(ctx, pageNum, viewer);
-        }
-      }
+  const update = () => {
+    // The end: the last page is all in view and the first is not.
+    const atEnd = inFull.has(viewer.page_count) && !inFull.has(1);
+    // The lowest page in the band holds all of it but the previous page's tail.
+    // Between two pages the band is empty and the current page stands.
+    if (!atEnd && !inBand.size) return;
+    const pageNum = atEnd ? viewer.page_count : Math.max(...inBand);
+    if (viewer.currentPage !== pageNum) {
+      viewer.currentPage = pageNum;
+      viewer.emit('seen', pageNum);
+      cleanupDistantPages(ctx, viewer);
+    }
+  };
+
+  const bandObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) inBand.add(pageOf(entry));
+      else inBand.delete(pageOf(entry));
     });
+    update();
   }, {
     root: null,
-    threshold: 0.5, // Page is "seen" when 50% visible
+    rootMargin: '0px 0px -90% 0px',
   });
+  ctx.pageContainers.forEach(container => bandObserver.observe(container));
 
-  ctx.pageContainers.forEach(container => trackObserver.observe(container));
-  ctx.trackObserver = trackObserver;
+  const endObserver = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.intersectionRatio >= 0.99) inFull.add(pageOf(entry));
+      else inFull.delete(pageOf(entry));
+    });
+    update();
+  }, {
+    root: null,
+    threshold: 0.99,
+  });
+  endObserver.observe(ctx.pageContainers[0]);
+  endObserver.observe(ctx.pageContainers[viewer.page_count - 1]);
 }
 
 /**
@@ -253,11 +291,13 @@ function renderPage(ctx, container, pageNum, viewer) {
   container.dataset.loading = 'true';
 
   pdf.getPage(pageNum).then(page => {
-    const viewport = page.getViewport({ scale: ctx.scale });
+    const viewport = page.getViewport({ scale: ctx.firstViewport.scale });
 
     // v6 requires --scale-factor on the page container so the text-layer spans
     // (sized in scale-relative units) position correctly (research D4/D9).
+    container._page = page;
     container.style.setProperty('--scale-factor', viewport.scale);
+    sizePageContainer(container, viewport);
 
     // Render canvas layer
     renderCanvas(container, page, viewport, err => {
@@ -278,8 +318,9 @@ function renderPage(ctx, container, pageNum, viewer) {
 
       container.dataset.loaded = 'true';
       delete container.dataset.loading;
-      viewer.loadedPages.add(pageNum);
       viewer.emit('page-loaded', pageNum);
+      // The reader may have scrolled on while this page rendered.
+      cleanupDistantPages(ctx, viewer);
     });
   }).catch(err => {
     delete container.dataset.loading;
@@ -297,8 +338,9 @@ function renderCanvas(container, page, viewport, cb) {
   const canvas = h('canvas.pdf-canvas');
   canvas.width = Math.floor(viewport.width * outputScale);
   canvas.height = Math.floor(viewport.height * outputScale);
+  // No inline height: it would beat the stylesheet's, and a clamped width
+  // would then stretch the page.
   canvas.style.width = Math.floor(viewport.width) + 'px';
-  canvas.style.height = Math.floor(viewport.height) + 'px';
 
   const transform = outputScale !== 1
     ? [outputScale, 0, 0, outputScale, 0, 0]
@@ -347,21 +389,24 @@ function renderAnnotationLayer(container, page, viewport, linkService) {
   container._annotationBuilder = builder;
 
   return builder.render({ viewport, intent: 'display' }).then(() => {
-    if (builder.div) container.add(builder.div);
+    // Not if the page was unloaded meanwhile.
+    if (builder.div && container._annotationBuilder === builder) container.add(builder.div);
   });
 }
 
 /**
- * Clean up pages that are far from current view
+ * Unload pages more than 3 from the current one (V13). A page still near the
+ * viewport stays: the observer would not report it again, leaving it blank.
  */
-function cleanupDistantPages(ctx, currentPageNum, viewer) {
-  const distanceThreshold = 5;
+function cleanupDistantPages(ctx, viewer) {
+  const distanceThreshold = 3;
 
   ctx.pageContainers.forEach((container, index) => {
     const pageNum = index + 1;
-    const distance = Math.abs(pageNum - currentPageNum);
+    const distance = Math.abs(pageNum - viewer.currentPage);
 
-    if (distance > distanceThreshold && container.dataset.loaded === 'true') {
+    if (distance > distanceThreshold && container.dataset.near !== 'true' &&
+        container.dataset.loaded === 'true') {
       // Cancel PDF.js builders so they release their rendering resources
       if (container._textBuilder) {
         container._textBuilder.cancel();
@@ -377,12 +422,18 @@ function cleanupDistantPages(ctx, currentPageNum, viewer) {
       const textLayer = container.querySelector('.textLayer');
       const annotationLayer = container.querySelector('.annotationLayer');
 
-      if (canvas) canvas.remove();
+      if (canvas) {
+        // iOS Safari holds a detached canvas's memory until it has no size.
+        canvas.width = canvas.height = 0;
+        canvas.remove();
+      }
       if (textLayer) textLayer.remove();
       if (annotationLayer) annotationLayer.remove();
 
+      // PDF.js keeps a page's operator list and decoded images until told.
+      container._page.cleanup();
+
       container.dataset.loaded = 'false';
-      viewer.loadedPages.delete(pageNum);
     }
   });
 }

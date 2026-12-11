@@ -3,7 +3,7 @@ const path = require('path')
 
 const base = {
   entry: {
-    // Bundle of all three viewer engines (flip + native + image), routed by
+    // Bundle of both viewer engines (flip + native), routed by
     // src/index.js. Named -engines to signal it is NOT flip-only; the UMD global
     // is still `flipbook` (legacy; renaming it is separate churn — see FW-6).
     'bws-viewer-engines': {
@@ -74,7 +74,6 @@ const dev = Object.assign({}, base, {
   entry: Object.assign({
     'test-imgs': './test/test-imgs.js',
     'test-pdf': './test/test-pdf.js',
-    'test-pdf-sp': './test/test-pdf-sp.js',
   }, base.entry),
 
 })
