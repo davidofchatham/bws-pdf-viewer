@@ -28,6 +28,7 @@ Two homes, split by ONE question: **must the record outlive the change?**
 ## The GitHub half
 
 - Create: `gh issue create --title "..." --body "..."` (heredoc for multi-line)
+- Title: state the problem or the request, with no commit-style prefix (`fix:`, `feat:`). A prefix like `fix:` reads as already fixed.
 - Read: `gh issue view <number> --comments`
 - List: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'`
 - Comment: `gh issue comment <number> --body "..."`
