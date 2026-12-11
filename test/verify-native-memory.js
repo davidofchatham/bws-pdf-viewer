@@ -75,16 +75,17 @@ async function desktop(browser) {
   await page.context().close();
 }
 
-const pageTop = (page, n) => page.$eval(`#v .page-container[data-page-number="${n}"]`,
+const box = (n) => `#v .page-container[data-page-number="${n}"]`;
+const pageTop = (page, n) => page.$eval(box(n),
   (e) => Math.round(e.getBoundingClientRect().top));
-const hasCanvas = (page, n) => page.$(`#v .page-container[data-page-number="${n}"] canvas`).then(Boolean);
+const hasCanvas = (page, n) => page.$(box(n) + ' canvas').then(Boolean);
 
 /** Reading downward, then paging by keyboard. */
 async function readThrough(page, name, to) {
   const first = await page.$('#v canvas');
   const docHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   for (let n = 2; n <= to; n++) {
-    await page.$eval(`#v .page-container[data-page-number="${n}"]`, (e) => e.scrollIntoView());
+    await page.$eval(box(n), (e) => e.scrollIntoView());
     await page.waitForTimeout(100);
   }
   await page.waitForTimeout(1500);
@@ -102,6 +103,16 @@ async function readThrough(page, name, to) {
   await page.waitForTimeout(1500);
   const top = await pageTop(page, to + 1);
   check(Math.abs(top) <= 5, `${name}: ArrowRight puts page ${to + 1} at ${top}px`);
+
+  // A nudge upward shows the previous page's last lines, then the reader returns.
+  for (const dy of [-35, 35]) {
+    await page.evaluate((y) => window.scrollBy(0, y), dy);
+    await page.waitForTimeout(300);
+  }
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(1500);
+  const next = await pageTop(page, to + 2);
+  check(Math.abs(next) <= 5, `${name}: after a nudge, ArrowRight puts page ${to + 2} at ${next}px`);
 }
 
 /** Pages more than twice the viewport height, as on a landscape phone. */
@@ -125,7 +136,7 @@ async function phone(browser) {
 /** More pages in view than the cap keeps: none of them may be unloaded. */
 async function manyVisiblePages(browser) {
   const page = await open(browser, { viewport: { width: 400, height: 3600 } });
-  await page.$eval('#v .page-container[data-page-number="20"]', (e) => e.scrollIntoView());
+  await page.$eval(box(20), (e) => e.scrollIntoView());
   await page.waitForTimeout(1500);
   const blank = await page.$$eval('#v .page-container', (list) => list
     .filter((e) => {

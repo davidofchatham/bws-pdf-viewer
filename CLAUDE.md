@@ -106,7 +106,7 @@ Then update the V8 att surface.
 
 ### Supporting Non-PDF Sources
 
-The core library takes any book source via the book interface:
+The flipbook takes any book source via the book interface (continuous mode needs a book with a PDF.js document as `book.pdf`):
 
 ```javascript
 { numPages: () => number, getPage: (num, cb) => CanvasImageSource }

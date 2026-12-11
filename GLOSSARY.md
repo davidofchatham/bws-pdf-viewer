@@ -13,9 +13,7 @@ Terms this project uses deliberately — do not drift to synonyms. A term's reje
   **Continuous**. Grows unbounded into page flow — NOT one-page-at-a-time
   despite the `singlepage` internal name. See FW-2 in [docs/future-work.md](docs/future-work.md).
   _Rejected:_ "single-page" as the name (reads as one page at a time; kept only as the legacy att alias).
-- **native engine** — `nativepageviewer.js`; real PDF.js with canvas + text +
-  annotation layers (text-select, browser find, links). The viewer for
-  document mode on every device.
+- **native engine** — `nativepageviewer.js`; real PDF.js with canvas + text + annotation layers (text-select, browser find, links). The viewer for document mode on every device.
 - **spread** — two pages side-by-side. A flipbook view = one spread of two
   display slots; slot↔page packing (traditional vs plain) is owned solely by
   `createBookWrapper`.

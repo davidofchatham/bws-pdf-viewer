@@ -131,8 +131,7 @@ export function nativePageViewer(ctx, cb) {
   setupContainer(ctx, pdf, (err, viewport) => {
     if (err) return cb(err);
 
-    ctx.scale = viewport.scale;
-    ctx.placeholder = viewport;
+    ctx.firstViewport = viewport;
 
     createPageContainers(ctx, viewer, err => {
       if (err) return cb(err);
@@ -168,7 +167,7 @@ function createPageContainers(ctx, viewer, cb) {
 
   for (let pageNum = 1; pageNum <= viewer.page_count; pageNum++) {
     const container = createPageContainer(pageNum);
-    sizePageContainer(container, ctx.placeholder);
+    sizePageContainer(container, ctx.firstViewport);
     ctx.pageContainers.push(container);
     ctx.app.add(container);
   }
@@ -190,8 +189,7 @@ function createPageContainer(pageNum) {
 }
 
 /**
- * A page keeps its box while unrendered, so the observers see it where it will
- * be: boxes with no height all stack in the viewport and all render at once.
+ * Give a page its box, rendered or not (V13).
  *
  * shortcut: an unrendered page takes page 1's size. A page of another size
  * resizes on first render; read every page's size up front if that jump matters.
@@ -236,23 +234,27 @@ function setupIntersectionObserver(ctx, viewer) {
 }
 
 /**
- * Track the current page: the one crossing the top tenth of the viewport. A
- * share of the page's own height would never be visible for a page more than
- * twice the viewport height.
+ * Track the current page (V13). The observer reports only changes, so keep the
+ * set of pages in the band: one that never left it is not reported again.
  */
 function setupPageTracking(ctx, viewer) {
+  const inBand = new Set();
   const trackObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const pageNum = parseInt(entry.target.dataset.pageNumber);
-        if (viewer.currentPage !== pageNum) {
-          viewer.currentPage = pageNum;
-          viewer.emit('seen', pageNum);
-
-          cleanupDistantPages(ctx, viewer);
-        }
-      }
+      const pageNum = parseInt(entry.target.dataset.pageNumber);
+      if (entry.isIntersecting) inBand.add(pageNum);
+      else inBand.delete(pageNum);
     });
+
+    // The lowest page in the band holds all of it but the previous page's tail.
+    // Between two pages the band is empty and the current page stands.
+    if (!inBand.size) return;
+    const pageNum = Math.max(...inBand);
+    if (viewer.currentPage !== pageNum) {
+      viewer.currentPage = pageNum;
+      viewer.emit('seen', pageNum);
+      cleanupDistantPages(ctx, viewer);
+    }
   }, {
     root: null,
     rootMargin: '0px 0px -90% 0px',
@@ -272,10 +274,11 @@ function renderPage(ctx, container, pageNum, viewer) {
   container.dataset.loading = 'true';
 
   pdf.getPage(pageNum).then(page => {
-    const viewport = page.getViewport({ scale: ctx.scale });
+    const viewport = page.getViewport({ scale: ctx.firstViewport.scale });
 
     // v6 requires --scale-factor on the page container so the text-layer spans
     // (sized in scale-relative units) position correctly (research D4/D9).
+    container._page = page;
     container.style.setProperty('--scale-factor', viewport.scale);
     sizePageContainer(container, viewport);
 
@@ -409,6 +412,9 @@ function cleanupDistantPages(ctx, viewer) {
       }
       if (textLayer) textLayer.remove();
       if (annotationLayer) annotationLayer.remove();
+
+      // PDF.js keeps a page's operator list and decoded images until told.
+      container._page.cleanup();
 
       container.dataset.loaded = 'false';
       viewer.loadedPages.delete(pageNum);

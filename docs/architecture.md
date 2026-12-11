@@ -31,11 +31,9 @@ by short name (`I.native`, `I.wp`, …).
 
 ## Invariants
 
-- **V1. Two modes, one router.** `src/index.js` selects nativePageViewer (opts.singlepage) /
-  flipbookViewer (else). Cites I.index.
+- **V1. Two modes, one router.** `src/index.js` selects nativePageViewer (opts.singlepage) / flipbookViewer (else). Cites I.index.
 - **V2. [retired] Device detection.** Every device gets the same viewer for a given mode (V1).
-  _Rejected:_ a separate image viewer for phones: it rasterized every page up front, never freed
-  them, and had no text layer.
+  _Rejected:_ a separate image viewer for phones: it rasterized every page up front, never freed them, and had no text layer.
 - **V3. Container-width layout, not viewport.** ResizeObserver drives single-vs-double; ≥breakpoint
   (768) → spread, < → single. Each instance independent. Cites I.wp, ADR-0003.
 - **V4. Reduced-motion kills flip/slide.** `prefers-reduced-motion: reduce` ⇒ shouldAnimate=false;
@@ -90,12 +88,7 @@ by short name (`I.native`, `I.wp`, …).
   Cites I.controls,V33.
 - **V12. Spread page-jump mapping correct.** flipbook `goToPage` maps page# → correct spread display
   index; `onSeen` maps display-index → page# consistently (see B7,B8). Cites I.flip.
-- **V13. Native lazy-load + memory cap.** IntersectionObserver ~200px buffer renders on approach.
-  An unrendered page MUST keep its box (page 1's size until it renders): boxes with no height all
-  stack in the viewport and all render at once. The current page is the one crossing the top tenth
-  of the viewport, never a share of the page's own height, which a tall page cannot reach. Pages
-  more than 3 from it are torn down and their canvases set to zero size, except a page still near
-  the viewport. No unbounded growth on 100+ page docs. Cites I.native.
+- **V13. Native lazy-load + memory cap.** IntersectionObserver ~200px buffer renders on approach. An unrendered page MUST keep its box (page 1's size until it renders): boxes with no height all stack in the viewport and all render at once. The current page is the one crossing the top tenth of the viewport, never a share of the page's own height, which a tall page cannot reach. Pages more than 3 from it are torn down and their canvases set to zero size, except a page still near the viewport. No unbounded growth on 100+ page docs. Cites I.native.
 - **V14. Single concurrent render per page.** in-flight guard: no duplicate concurrent render of
   same page; loading flag set before await, cleared after (see B4,B5). The flipbook page loader
   (`loadPDF().getPage`) holds the same rule: a request for a page already rendering waits on that

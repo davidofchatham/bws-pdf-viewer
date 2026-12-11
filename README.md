@@ -53,9 +53,7 @@ in the admin panel. **The authoritative attribute list — names, defaults, and 
 sanitizers — is `$default_options` / `shortcode_atts()` in `bws-pdf-viewer.php`**.
 This section only covers the behavior an attribute name alone won't tell you:
 
-- **`view_mode`** — `document` (default) or `flipbook`. `document` renders scrollable
-  pages, with text selection and links, on every device. `singlepage` is a legacy
-  alias for `document`.
+- **`view_mode`** — `document` (default) or `flipbook`. `document` renders scrollable pages, with text selection and links, on every device. `singlepage` is a legacy alias for `document`.
 - **`layout`** — `auto` switches single/double by container width; `single`/`double`
   pin it. `breakpoint` (px) is the `auto` switch point and is ignored otherwise.
 - **`book_layout`** — `traditional` shows page 1 alone as a cover (then 2-3, 4-5, …);

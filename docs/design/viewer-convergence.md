@@ -1,7 +1,7 @@
 # Viewer Convergence: One Accessible Core, Flip as a Transition Effect
 
 **Status: parked design — direction agreed in discussion (2026-07-09), not scheduled.**
-Companion to [FW-5](../future-work.md) (two-axis
+The image engine has since been removed (V2), so passages below that treat it as current are history. Companion to [FW-5](../future-work.md) (two-axis
 taxonomy); this doc goes further and proposes the target architecture that makes the
 full matrix buildable. Supersedes the taxonomy section's framing of `flip` as a
 *presentation* — flip is reclassified here as a *transition effect*.

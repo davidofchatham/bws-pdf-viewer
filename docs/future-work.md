@@ -123,7 +123,7 @@ Blocked by: decision:whether the stored value and attr become `continuous`  • 
 
 #### FW-3 — Deeper internal rename (`singlepage` → continuous)
 
-Rename the internal JS `singlepage` config key, across src, build and tests. Large churn for consistency only.
+Rename the internal JS `singlepage` config key across src, build, and tests. Large churn for consistency only.
 
 Detail home: `.scratch/plans/ideas.md` §FW-3
 

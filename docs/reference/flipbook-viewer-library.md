@@ -95,6 +95,4 @@ Finally, sometimes it makes sense to just show the book as a simple, scrollable 
 flipbook(book, 'div-id', {singlepage:true}, (err, viewer) => ...
 ```
 
-This path needs a book that carries its PDF.js document as `book.pdf`. It adds one
-`.page-container` per page, renders the pages near the viewport, and raises the same
-`seen` event as the flipbook viewer.
+This path needs a book that carries its PDF.js document as `book.pdf`. It adds one `.page-container` per page, renders the pages near the viewport, and raises the same `seen` event as the flipbook viewer.
