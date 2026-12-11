@@ -48,17 +48,12 @@ Embed a PDF with default settings:
 
 ## Shortcode Parameters *(Warning: Subject to change at any time!)*
 
-The PDF URL goes between the tags; all attributes are optional and can be defaulted
-in the admin panel. **The authoritative attribute list — names, defaults, and their
-sanitizers — is `$default_options` / `shortcode_atts()` in `bws-pdf-viewer.php`**.
-This section only covers the behavior an attribute name alone won't tell you:
+The PDF URL goes between the tags; all attributes are optional and can be defaulted in the admin panel. **The authoritative attribute list — names, defaults, and their sanitizers — is `$default_options` / `shortcode_atts()` in `bws-pdf-viewer.php`**. This section only covers the behavior an attribute name alone won't tell you:
 
 - **`view_mode`** — `document` (default) or `flipbook`. `document` renders scrollable pages, with text selection and links, on every device. `singlepage` is a legacy alias for `document`.
 - **`layout`** and **`breakpoint`** are accepted but have no effect. A flipbook shows two-page spreads (one page for a one-page PDF) sized to its container.
-- **`book_layout`** — `traditional` shows page 1 alone as a cover (then 2-3, 4-5, …);
-  `spread` starts at 1-2.
-- **`show_controls`** gates the whole toolbar; **`show_fullscreen`** / **`show_print`**
-  gate individual buttons and are ignored when `show_controls="false"`.
+- **`book_layout`** — `traditional` shows page 1 alone as a cover (then 2-3, 4-5, …); `spread` starts at 1-2.
+- **`show_controls`** gates the whole toolbar; **`show_fullscreen`** / **`show_print`** gate individual buttons and are ignored when `show_controls="false"`.
 
 ## Examples
 
@@ -91,9 +86,7 @@ In Continuous mode fullscreen, Arrow Up, Arrow Down, Page Up, Page Down, and Spa
 
 Within the toolbar, arrow keys move focus between buttons (roving tabindex), and Home/End jump to the first/last button.
 
-The viewer also respects `prefers-reduced-motion` (disables animations), uses the
-WAI-ARIA toolbar pattern with a single Tab stop, and announces "Page N of M" to
-screen readers on navigation.
+The viewer also respects `prefers-reduced-motion` (disables animations), uses the WAI-ARIA toolbar pattern with a single Tab stop, and announces "Page N of M" to screen readers on navigation.
 
 ## Container-Based Responsiveness
 
@@ -106,15 +99,12 @@ This plugin uses **ResizeObserver** to detect actual container width, not viewpo
 
 ## Admin Settings
 
-Set default values in **Settings > BWS PDF Viewer**; shortcode attributes override
-them per instance. Asset URLs are generated per current domain (multi-domain safe).
+Set default values in **Settings > BWS PDF Viewer**; shortcode attributes override them per instance. Asset URLs are generated per current domain (multi-domain safe).
 
 ## Performance Notes
 
-- Document mode lazy-loads pages (IntersectionObserver) and keeps only a small window
-  of pages in memory, tearing down distant ones.
-- All assets are bundled — no CDN. PDF.js uses the zero-config `webpack.mjs` worker
-  setup (no "fake worker" warnings).
+- Document mode lazy-loads pages (IntersectionObserver) and keeps only a small window of pages in memory, tearing down distant ones.
+- All assets are bundled — no CDN. PDF.js uses the zero-config `webpack.mjs` worker setup (no "fake worker" warnings).
 - Canvas renders at `devicePixelRatio` for HiDPI/Retina.
 
 ## Troubleshooting
@@ -176,10 +166,7 @@ The PDF is a separate concern from the assets. If the page references a PDF on a
 
 ## Underlying Library
 
-The plugin wraps a small `flipbook-viewer` JavaScript library (the original
-engine `src/` builds on). Its raw JS API — the `numPages`/`getPage` book
-contract, `opts`, the `seen` event, and the `singlepage` path — is documented
-separately and is **not** needed to use the WordPress plugin:
+The plugin wraps a small `flipbook-viewer` JavaScript library (the original engine `src/` builds on). Its raw JS API — the `numPages`/`getPage` book contract, `opts`, the `seen` event, and the `singlepage` path — is documented separately and is **not** needed to use the WordPress plugin:
 
 See [docs/reference/flipbook-viewer-library.md](docs/reference/flipbook-viewer-library.md).
 
@@ -193,8 +180,7 @@ npm run start  # Production build
 npm run test   # Development server
 ```
 
-Files are built to `/dist`, which is generated and not tracked in git — a fresh
-clone has none until you run the build above.
+Files are built to `/dist`, which is generated and not tracked in git — a fresh clone has none until you run the build above.
 
 ## Acknowledgements
 
